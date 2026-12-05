@@ -1,0 +1,17 @@
+[package]
+name = "git-fs-watcher-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+git2.workspace = true
+globset.workspace = true
+inotify.workspace = true
+libc.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

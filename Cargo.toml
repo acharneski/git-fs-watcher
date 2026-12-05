@@ -1,0 +1,29 @@
+[workspace]
+members = [
+    "crates/git-fs-watcher-core",
+    "crates/git-fs-watcher-ffi",
+    "crates/git-fs-watcher-cli",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["git-fs-watcher contributors"]
+
+[workspace.dependencies]
+git-fs-watcher-core = { path = "crates/git-fs-watcher-core" }
+git2 = { version = "0.20", default-features = false }
+globset = "0.4"
+inotify = "0.11"
+libc = "0.2"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+clap = { version = "4", features = ["derive"] }
+signal-hook = "0.3"
+tempfile = "3"
+cbindgen = "0.28"

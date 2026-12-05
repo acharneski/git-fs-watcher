@@ -1,0 +1,6 @@
+/target
+**/*.rs.bk
+*.o
+*.out
+examples/c_host_dyn
+examples/c_host_static

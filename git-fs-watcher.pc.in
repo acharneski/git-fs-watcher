@@ -1,0 +1,11 @@
+prefix=@PREFIX@
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: git-fs-watcher
+Description: Hardlink-mirroring Linux filesystem watcher with Git auto-commit
+Version: 0.1.0
+Libs: -L${libdir} -lgit_fs_watcher
+Libs.private: -lz -lpthread -ldl -lm
+Cflags: -I${includedir}

@@ -1,0 +1,17 @@
+[package]
+name = "git-fs-watcher-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "git_fs_watcher"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+git-fs-watcher-core.workspace = true
+libc.workspace = true
+tracing.workspace = true
+
+[build-dependencies]
+cbindgen.workspace = true
