@@ -11,7 +11,29 @@ A Linux filesystem watcher, CLI, and C-linkable Rust library that mirrors a dire
 
 > **Important**: Hardlinked files share inodes. Treat the mirror working tree as read-only. To restore a previous version, read from Git history (`git -C <mirror> show <rev>:<path>`, `git archive`, or `git worktree`) instead of editing mirror files in-place.
 
-## Building
+## Installation
+
+### Quick install (Linux `x86_64` / `aarch64`)
+
+Install the latest prebuilt `git-fs-watcher` and `git-watch` binaries from GitHub Releases into `~/.local/bin`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/acharneski/git-fs-watcher/main/install.sh | sh
+```
+
+Or source it in `bash`/`zsh` to also update `PATH` in your current session immediately:
+
+```bash
+source <(curl -fsSL https://raw.githubusercontent.com/acharneski/git-fs-watcher/main/install.sh)
+```
+
+Installer options and environment variables:
+- Pin a version: `curl -fsSL https://raw.githubusercontent.com/acharneski/git-fs-watcher/main/install.sh | sh -s -- --version v0.1.0` (or `GIT_FS_WATCHER_VERSION=v0.1.0`)
+- Custom install directory: `--install-dir /usr/local/bin` (or `GIT_FS_WATCHER_INSTALL_DIR`)
+- Non-interactive `PATH` update: `--modify-path` or `--no-modify-path` (or `GIT_FS_WATCHER_MODIFY_PATH=1|0`)
+- Build and install from a local checkout: `./install.sh --local` (auto-selected when run inside the repo)
+
+### Building from source
 
 ```bash
 cargo build --release --workspace
@@ -29,6 +51,10 @@ Install both binaries onto your `PATH` (so `git watch ...` works as a Git subcom
 ```bash
 cargo install --path crates/git-fs-watcher-cli
 ```
+
+### Releases
+
+Tagged releases (`v*`) are built automatically for Linux `x86_64` and `aarch64` via GitHub Actions (`.github/workflows/release.yml`), publishing `.tar.gz` archives (including binaries, C shared/static libraries, and `include/git_fs_watcher.h`), `install.sh`, and `SHA256SUMS.txt`.
 
 ## `git watch` Convenience Wrapper
 

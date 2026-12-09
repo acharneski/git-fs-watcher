@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test-and-build:
+    name: Test & Build (Linux x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Run workspace tests
+        run: cargo test --workspace --locked
+
+      - name: Build release workspace
+        run: cargo build --release --workspace --locked
+
+      - name: Smoke-test CLI binaries
+        run: |
+          set -euo pipefail
+          ./target/release/git-fs-watcher --help > /dev/null
+          ./target/release/git-watch --help > /dev/null
+
+      - name: Compile C-ABI FFI host example
+        run: |
+          set -euo pipefail
+          cc -O2 -Iinclude examples/c_host.c \
+            target/release/libgit_fs_watcher.a -lz -lpthread -ldl -lm \
+            -o c_host_static
+          cc -O2 -Iinclude examples/c_host.c \
+            -Ltarget/release -lgit_fs_watcher -Wl,-rpath,target/release \
+            -o c_host_shared
+          rm -f c_host_static c_host_shared
+
+      - name: Validate install.sh
+        run: |
+          set -euo pipefail
+          sh -n install.sh
+          sh install.sh --help > /dev/null

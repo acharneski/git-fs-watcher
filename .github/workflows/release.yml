@@ -1,0 +1,88 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and publish (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            archive: tar.gz
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build release workspace
+        run: cargo build --release --workspace --locked --target ${{ matrix.target }}
+
+      - name: Smoke-test release binaries
+        run: |
+          set -euo pipefail
+          "target/${{ matrix.target }}/release/git-fs-watcher" --help > /dev/null
+          "target/${{ matrix.target }}/release/git-watch" --help > /dev/null
+
+      - name: Package release archive
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.tag || github.ref_name }}"
+          STAGE="git-fs-watcher-${TAG}-${{ matrix.target }}"
+          mkdir -p "${STAGE}/lib" "${STAGE}/include"
+          cp "target/${{ matrix.target }}/release/git-fs-watcher" "${STAGE}/"
+          cp "target/${{ matrix.target }}/release/git-watch" "${STAGE}/"
+          cp "target/${{ matrix.target }}/release/libgit_fs_watcher.so" "${STAGE}/lib/"
+          cp "target/${{ matrix.target }}/release/libgit_fs_watcher.a" "${STAGE}/lib/"
+          cp "include/git_fs_watcher.h" "${STAGE}/include/"
+          cp README.md "${STAGE}/"
+          tar -czf "${STAGE}.tar.gz" "${STAGE}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: git-fs-watcher-*.${{ matrix.archive }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Include installer script and generate SHA256SUMS
+        run: |
+          set -euo pipefail
+          cp install.sh dist/install.sh
+          cd dist && sha256sum * > SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: dist/*
