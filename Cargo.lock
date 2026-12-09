@@ -262,6 +262,7 @@ dependencies = [
  "clap",
  "git-fs-watcher-core",
  "git2",
+ "libc",
  "serde",
  "signal-hook",
  "tempfile",

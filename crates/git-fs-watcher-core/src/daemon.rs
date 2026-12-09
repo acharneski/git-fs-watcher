@@ -65,6 +65,9 @@ impl Watcher {
 
         let info = git.stage_and_commit(&batch, &config.author_name, &config.author_email)?;
         if info.is_some() {
+            if let (Some(remote), Some(branch)) = (&config.push_remote, &config.push_branch) {
+                git.push(remote, branch, config.push_force);
+            }
             git.maybe_gc(config.gc_every_n_commits);
         }
         Ok(info)
@@ -104,7 +107,10 @@ impl Watcher {
         init_batch.added.extend(init_report.added);
         init_batch.modified.extend(init_report.modified);
         init_batch.deleted.extend(init_report.deleted);
-        self.commit_batch(&mut git, &init_batch)?;
+        let init_committed = self.commit_batch(&mut git, &init_batch)?;
+        if !init_committed {
+            self.push_if_configured(&git);
+        }
 
         let mut scheduler = BatchScheduler::new(
             Duration::from_millis(self.config.debounce_ms),
@@ -206,9 +212,9 @@ impl Watcher {
         Ok(())
     }
 
-    fn commit_batch(&self, git: &mut Libgit2Backend, batch: &ChangeBatch) -> Result<()> {
+    fn commit_batch(&self, git: &mut Libgit2Backend, batch: &ChangeBatch) -> Result<bool> {
         if batch.is_empty() {
-            return Ok(());
+            return Ok(false);
         }
         if let Some(info) =
             git.stage_and_commit(batch, &self.config.author_name, &self.config.author_email)?
@@ -222,9 +228,17 @@ impl Watcher {
             if let Some(cb) = &self.callbacks.on_commit {
                 cb(&info);
             }
+            self.push_if_configured(git);
             git.maybe_gc(self.config.gc_every_n_commits);
+            return Ok(true);
         }
-        Ok(())
+        Ok(false)
+    }
+
+    fn push_if_configured(&self, git: &Libgit2Backend) {
+        if let (Some(remote), Some(branch)) = (&self.config.push_remote, &self.config.push_branch) {
+            git.push(remote, branch, self.config.push_force);
+        }
     }
 
     fn emit_error(&self, err: &Error) {

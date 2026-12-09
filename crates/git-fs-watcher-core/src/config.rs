@@ -28,6 +28,12 @@ pub struct Config {
     pub flush_on_stop: bool,
     /// Run periodic git housekeeping every N commits (`0` disables).
     pub gc_every_n_commits: u64,
+    /// Optional Git remote URL or local repository path to push commits to.
+    pub push_remote: Option<String>,
+    /// Target branch name on `push_remote` (pushes `HEAD:refs/heads/<push_branch>`).
+    pub push_branch: Option<String>,
+    /// Whether to force-push (`+HEAD:refs/heads/<push_branch>`).
+    pub push_force: bool,
 }
 
 impl Default for Config {
@@ -44,6 +50,9 @@ impl Default for Config {
             author_email: DEFAULT_AUTHOR_EMAIL.to_string(),
             flush_on_stop: true,
             gc_every_n_commits: DEFAULT_GC_EVERY_N_COMMITS,
+            push_remote: None,
+            push_branch: None,
+            push_force: false,
         }
     }
 }
@@ -73,6 +82,32 @@ impl Config {
             return Err(Error::InvalidConfig(
                 "author_email must not be empty".into(),
             ));
+        }
+
+        match (&self.push_remote, &self.push_branch) {
+            (Some(remote), Some(branch)) => {
+                if remote.trim().is_empty() {
+                    return Err(Error::InvalidConfig(
+                        "push_remote must not be empty".into(),
+                    ));
+                }
+                if branch.trim().is_empty() {
+                    return Err(Error::InvalidConfig(
+                        "push_branch must not be empty".into(),
+                    ));
+                }
+            }
+            (Some(_), None) => {
+                return Err(Error::InvalidConfig(
+                    "push_branch is required when push_remote is set".into(),
+                ));
+            }
+            (None, Some(_)) => {
+                return Err(Error::InvalidConfig(
+                    "push_remote is required when push_branch is set".into(),
+                ));
+            }
+            (None, None) => {}
         }
 
         let src_meta = fs::metadata(&self.source_dir)

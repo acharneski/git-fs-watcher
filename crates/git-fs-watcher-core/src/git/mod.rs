@@ -83,4 +83,6 @@ pub trait GitBackend: Send {
     ) -> Result<Option<CommitInfo>>;
 
     fn maybe_gc(&mut self, gc_every_n_commits: u64);
+
+    fn push(&self, remote: &str, branch: &str, force: bool);
 }

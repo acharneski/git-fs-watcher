@@ -69,6 +69,18 @@ struct CommonSyncArgs {
     /// Git commit author email
     #[arg(long)]
     author_email: Option<String>,
+
+    /// Git remote URL or local repository path to push commits to
+    #[arg(long)]
+    push_remote: Option<String>,
+
+    /// Target branch name on push remote (pushes HEAD:refs/heads/<branch>)
+    #[arg(long)]
+    push_branch: Option<String>,
+
+    /// Force-push to the target branch (+HEAD:refs/heads/<branch>)
+    #[arg(long)]
+    push_force: bool,
 }
 
 #[derive(Args, Debug)]
@@ -243,6 +255,15 @@ fn build_config(args: &CommonSyncArgs) -> Result<Config, String> {
     }
     if let Some(ref email) = args.author_email {
         config.author_email = email.clone();
+    }
+    if let Some(ref remote) = args.push_remote {
+        config.push_remote = Some(remote.clone());
+    }
+    if let Some(ref branch) = args.push_branch {
+        config.push_branch = Some(branch.clone());
+    }
+    if args.push_force {
+        config.push_force = true;
     }
 
     if config.source_dir.as_os_str().is_empty() {

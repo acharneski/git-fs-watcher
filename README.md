@@ -19,9 +19,42 @@ cargo build --release --workspace
 
 Artifacts produced:
 - CLI binary: `target/release/git-fs-watcher`
+- Git subcommand wrapper: `target/release/git-watch`
 - C shared library: `target/release/libgit_fs_watcher.so`
 - C static library: `target/release/libgit_fs_watcher.a`
 - Generated C header: `include/git_fs_watcher.h`
+
+Install both binaries onto your `PATH` (so `git watch ...` works as a Git subcommand):
+
+```bash
+cargo install --path crates/git-fs-watcher-cli
+```
+
+## `git watch` Convenience Wrapper
+
+The `git-watch` binary acts as a `git watch` subcommand that manages one-off background `nohup` watchers, mirrors, logs, and PID files under `~/.git-watchers/` (overridable via `GIT_WATCHERS_DIR` or `--watchers-dir`).
+
+```bash
+# Watch the current branch and push auto-commits to the local repo as <branch_fs_watch>
+git watch <branch_fs_watch>
+
+# Watch the current branch and push auto-commits to <remote> as <branch_fs_watch>
+git watch <remote> <branch_fs_watch>
+
+# List active local watchers
+git watch --list
+
+# List all active watchers, including those pushing to remotes
+git watch --remote
+
+# Stop the active local watcher for the current repository and branch
+git watch --off
+
+# Stop the active remote watcher(s) for the current repository and branch
+git watch --off --remote
+```
+
+Optional flags (`--debounce`, `--max-wait`, `--min-interval`, `--max-file-size`, `--exclude`, `--force`) are forwarded to `git-fs-watcher monitor`.
 
 ## CLI Usage
 
@@ -35,7 +68,9 @@ git-fs-watcher monitor \
   --max-wait 60s \
   --max-file-size 5M \
   --exclude '*.swp' \
-  --exclude 'target/'
+  --exclude 'target/' \
+  --push-remote /path/to/repo-or-remote-url \
+  --push-branch my-watch-branch
 ```
 
 Signals:

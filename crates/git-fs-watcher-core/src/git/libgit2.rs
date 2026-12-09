@@ -173,6 +173,60 @@ impl GitBackend for Libgit2Backend {
             }
         }
     }
+
+    fn push(&self, remote: &str, branch: &str, force: bool) {
+        // Skip pushing if HEAD is unborn (no commits yet).
+        let has_head = self
+            .repo
+            .head()
+            .ok()
+            .and_then(|h| h.peel_to_commit().ok())
+            .is_some();
+        if !has_head {
+            debug!("mirror has no commits yet; skipping push");
+            return;
+        }
+
+        let refspec = if force {
+            format!("+HEAD:refs/heads/{branch}")
+        } else {
+            format!("HEAD:refs/heads/{branch}")
+        };
+
+        match Command::new("git")
+            .arg("-C")
+            .arg(&self.mirror_root)
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .args(["push", "--no-verify", remote, &refspec])
+            .output()
+        {
+            Ok(output) if output.status.success() => {
+                info!(
+                    remote = remote,
+                    branch = branch,
+                    "pushed mirror commits"
+                );
+            }
+            Ok(output) => {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                warn!(
+                    remote = remote,
+                    branch = branch,
+                    code = ?output.status.code(),
+                    stderr = %stderr.trim(),
+                    "git push failed"
+                );
+            }
+            Err(e) => {
+                warn!(
+                    remote = remote,
+                    branch = branch,
+                    error = %e,
+                    "failed to invoke git push"
+                );
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
