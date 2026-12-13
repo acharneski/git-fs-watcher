@@ -175,3 +175,97 @@ fn rejects_nested_source_and_mirror() {
     let err = Watcher::new(cfg).err().expect("expected NestedPaths error");
     assert!(matches!(err, Error::NestedPaths { .. }));
 }
+
+#[test]
+fn sync_once_respects_gitignore_and_nested_rules() {
+    let tmp = TempDir::new().unwrap();
+    let src = tmp.path().join("src");
+    let dst = tmp.path().join("dst");
+    fs::create_dir_all(src.join("node_modules/pkg")).unwrap();
+    fs::create_dir_all(src.join("sub")).unwrap();
+    fs::create_dir_all(src.join(".git/info")).unwrap();
+
+    fs::write(src.join(".gitignore"), "*.log\nnode_modules/\n/root_only.tmp\n").unwrap();
+    fs::write(src.join(".git/info/exclude"), "*.local\n").unwrap();
+    fs::write(src.join("sub/.gitignore"), "!keep.log\nsecret.txt\n").unwrap();
+
+    fs::write(src.join("main.rs"), "fn main() {}\n").unwrap();
+    fs::write(src.join("app.log"), "ignored\n").unwrap();
+    fs::write(src.join("root_only.tmp"), "ignored\n").unwrap();
+    fs::write(src.join("dev.local"), "ignored\n").unwrap();
+    fs::write(src.join("node_modules/pkg/index.js"), "ignored\n").unwrap();
+    fs::write(src.join("sub/root_only.tmp"), "kept\n").unwrap();
+    fs::write(src.join("sub/app.log"), "ignored\n").unwrap();
+    fs::write(src.join("sub/keep.log"), "kept via negation\n").unwrap();
+    fs::write(src.join("sub/secret.txt"), "ignored by nested\n").unwrap();
+
+    let cfg = Config::new(&src, &dst);
+    let commit = Watcher::sync_once(cfg).unwrap().expect("expected commit");
+    assert!(commit.files_changed >= 3);
+
+    assert!(dst.join("main.rs").exists());
+    assert!(dst.join("sub/root_only.tmp").exists());
+    assert!(dst.join("sub/keep.log").exists());
+
+    assert!(!dst.join("app.log").exists());
+    assert!(!dst.join("root_only.tmp").exists());
+    assert!(!dst.join("dev.local").exists());
+    assert!(!dst.join("node_modules").exists());
+    assert!(!dst.join("sub/app.log").exists());
+    assert!(!dst.join("sub/secret.txt").exists());
+}
+
+#[test]
+fn monitor_respects_gitignore_and_reloads_on_live_edit() {
+    let tmp = TempDir::new().unwrap();
+    let src = tmp.path().join("src");
+    let dst = tmp.path().join("dst");
+    fs::create_dir_all(src.join("build")).unwrap();
+
+    fs::write(src.join(".gitignore"), "*.log\n").unwrap();
+    fs::write(src.join("kept.txt"), "hello\n").unwrap();
+    fs::write(src.join("ignored.log"), "nope\n").unwrap();
+    fs::write(src.join("build/out.txt"), "artifact\n").unwrap();
+
+    let mut cfg = Config::new(&src, &dst);
+    cfg.debounce_ms = 100;
+    cfg.max_wait_ms = 500;
+    cfg.min_interval_ms = 20;
+
+    let commits = Arc::new(AtomicUsize::new(0));
+    let commits_cb = Arc::clone(&commits);
+
+    let mut watcher = Watcher::new(cfg).unwrap();
+    watcher.set_callbacks(Callbacks {
+        on_commit: Some(Arc::new(move |_| {
+            commits_cb.fetch_add(1, Ordering::SeqCst);
+        })),
+        on_error: None,
+    });
+    let control = watcher.control();
+    let handle = thread::spawn(move || watcher.run_blocking().unwrap());
+
+    // Initial sync: kept.txt and build/out.txt are mirrored, ignored.log is not.
+    wait_for_commits(&commits, 1, Duration::from_secs(5));
+    assert!(dst.join("kept.txt").exists());
+    assert!(dst.join("build/out.txt").exists());
+    assert!(!dst.join("ignored.log").exists());
+
+    // Edit .gitignore to ignore build/ and un-ignore *.log (remove *.log).
+    fs::write(src.join(".gitignore"), "build/\n").unwrap();
+
+    // Watcher should reload .gitignore, prune build/, and sync ignored.log.
+    wait_for_commits(&commits, 2, Duration::from_secs(5));
+    assert!(!dst.join("build").exists(), "build/ should be pruned after adding to .gitignore");
+    assert!(dst.join("ignored.log").exists(), "ignored.log should appear after removing *.log from .gitignore");
+
+    // New files under newly ignored build/ should not be synced.
+    fs::write(src.join("build/new.txt"), "still ignored\n").unwrap();
+    fs::write(src.join("kept.txt"), "updated\n").unwrap();
+    wait_for_commits(&commits, 3, Duration::from_secs(5));
+    assert!(!dst.join("build/new.txt").exists());
+    assert_eq!(fs::read_to_string(dst.join("kept.txt")).unwrap(), "updated\n");
+
+    control.request_stop();
+    handle.join().unwrap();
+}

@@ -1,7 +1,9 @@
 use crate::error::Result;
+use crate::gitignore::GitignoreTree;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use std::ffi::OsStr;
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
+use std::sync::{Arc, RwLock};
 
 pub const LOCK_FILE_NAME: &str = ".git-fs-watcher.lock";
 
@@ -9,6 +11,7 @@ pub const LOCK_FILE_NAME: &str = ".git-fs-watcher.lock";
 pub struct Filter {
     globs: GlobSet,
     max_file_size_bytes: u64,
+    gitignore: Option<Arc<RwLock<GitignoreTree>>>,
 }
 
 impl Filter {
@@ -40,11 +43,50 @@ impl Filter {
         Ok(Self {
             globs: builder.build()?,
             max_file_size_bytes,
+            gitignore: None,
         })
+    }
+
+    /// Creates a `Filter` that optionally loads and respects `.gitignore` and
+    /// `.git/info/exclude` files under `source_root`.
+    pub fn with_source_root(
+        source_root: impl Into<PathBuf>,
+        exclude_globs: &[String],
+        max_file_size_bytes: u64,
+        respect_gitignore: bool,
+    ) -> Result<Self> {
+        let mut filter = Self::new(exclude_globs, max_file_size_bytes)?;
+        if respect_gitignore {
+            let tree = GitignoreTree::load(source_root.into());
+            filter.gitignore = Some(Arc::new(RwLock::new(tree)));
+        }
+        Ok(filter)
     }
 
     pub fn max_file_size_bytes(&self) -> u64 {
         self.max_file_size_bytes
+    }
+
+    pub fn respects_gitignore(&self) -> bool {
+        self.gitignore.is_some()
+    }
+
+    /// Reloads all `.gitignore` and `.git/info/exclude` rules from disk.
+    pub fn reload_gitignore(&self) {
+        if let Some(ref lock) = self.gitignore {
+            if let Ok(mut tree) = lock.write() {
+                tree.reload();
+            }
+        }
+    }
+
+    /// Loads or updates the `.gitignore` file in `rel_dir` (relative to `source_root`).
+    pub fn load_dir_gitignore(&self, rel_dir: &Path) {
+        if let Some(ref lock) = self.gitignore {
+            if let Ok(mut tree) = lock.write() {
+                tree.load_dir(rel_dir);
+            }
+        }
     }
 
     /// Returns true if the relative path should be excluded from mirroring and watching.
@@ -54,7 +96,8 @@ impl Filter {
     /// - Any `.gitignore` file
     /// - The internal `.git-fs-watcher.lock` file
     /// - Any path matching configured `exclude_globs`
-    pub fn should_ignore_path(&self, rel: &Path) -> bool {
+    /// - Any path ignored by `.gitignore` / `.git/info/exclude` (when enabled)
+    pub fn should_ignore(&self, rel: &Path, is_dir: bool) -> bool {
         for comp in rel.components() {
             if let Component::Normal(name) = comp {
                 if name == OsStr::new(".git") || name == OsStr::new(LOCK_FILE_NAME) {
@@ -67,7 +110,24 @@ impl Filter {
             return true;
         }
 
-        self.globs.is_match(rel)
+        if self.globs.is_match(rel) {
+            return true;
+        }
+
+        if let Some(ref lock) = self.gitignore {
+            if let Ok(tree) = lock.read() {
+                if tree.is_ignored(rel, is_dir) {
+                    return true;
+                }
+            }
+        }
+
+        false
+    }
+
+    /// Convenience wrapper for `should_ignore(rel, false)`.
+    pub fn should_ignore_path(&self, rel: &Path) -> bool {
+        self.should_ignore(rel, false)
     }
 
     /// Returns true if a regular file exceeds the configured max file size limit.

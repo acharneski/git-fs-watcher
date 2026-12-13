@@ -67,6 +67,10 @@ struct Cli {
     #[arg(long = "exclude", short = 'x')]
     excludes: Vec<String>,
 
+    /// Do not respect .gitignore and .git/info/exclude files
+    #[arg(long)]
+    no_gitignore: bool,
+
     /// Force-push to the target branch (+HEAD:refs/heads/<branch>)
     #[arg(long)]
     force: bool,
@@ -261,6 +265,9 @@ fn cmd_start(
     for pat in &cli.excludes {
         monitor_args.push("--exclude".into());
         monitor_args.push(pat.clone());
+    }
+    if cli.no_gitignore {
+        monitor_args.push("--no-gitignore".into());
     }
 
     let mut cmd = Command::new("nohup");

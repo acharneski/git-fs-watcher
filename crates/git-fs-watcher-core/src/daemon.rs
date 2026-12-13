@@ -49,7 +49,12 @@ impl Watcher {
     /// Performs a single one-shot full reconciliation and commits if anything changed.
     pub fn sync_once(mut config: Config) -> Result<Option<CommitInfo>> {
         config.validate_and_prepare()?;
-        let filter = Filter::new(&config.exclude_globs, config.max_file_size_bytes)?;
+        let filter = Filter::with_source_root(
+            &config.source_dir,
+            &config.exclude_globs,
+            config.max_file_size_bytes,
+            config.respect_gitignore,
+        )?;
         let _lock = MirrorLock::acquire(&config.mirror_dir)?;
         let mirror = MirrorEngine::new(config.source_dir.clone(), config.mirror_dir.clone(), filter);
         let mut git = Libgit2Backend::open_or_init(&config.mirror_dir)?;
@@ -78,7 +83,12 @@ impl Watcher {
     pub fn run_blocking(&mut self) -> Result<()> {
         self.control.reset();
 
-        let filter = Filter::new(&self.config.exclude_globs, self.config.max_file_size_bytes)?;
+        let filter = Filter::with_source_root(
+            &self.config.source_dir,
+            &self.config.exclude_globs,
+            self.config.max_file_size_bytes,
+            self.config.respect_gitignore,
+        )?;
         let _lock = MirrorLock::acquire(&self.config.mirror_dir)?;
         let mirror = MirrorEngine::new(
             self.config.source_dir.clone(),
@@ -194,7 +204,9 @@ impl Watcher {
                 }
             }
             FsEvent::ResyncAll => {
-                info!("running full resync after inotify overflow");
+                info!("running full resync");
+                mirror.filter().reload_gitignore();
+                fs_watcher.prune_ignored_watches();
                 fs_watcher.watch_recursive(std::path::Path::new(""))?;
                 let report = mirror.full_sync()?;
                 for p in report.added {

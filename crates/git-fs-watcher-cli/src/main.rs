@@ -3,6 +3,7 @@ use git_fs_watcher_core::{Config, Libgit2Backend, Watcher};
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1};
 use signal_hook::iterator::Signals;
 use std::fs;
+use std::io::{self, IsTerminal};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::thread;
@@ -62,6 +63,10 @@ struct CommonSyncArgs {
     #[arg(long = "exclude", short = 'x')]
     excludes: Vec<String>,
 
+    /// Do not respect .gitignore and .git/info/exclude files in the source tree
+    #[arg(long)]
+    no_gitignore: bool,
+
     /// Git commit author name
     #[arg(long)]
     author_name: Option<String>,
@@ -114,8 +119,10 @@ fn main() -> ExitCode {
 
     let env_filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new(&cli.log_level));
+    let use_ansi = io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none();
     tracing_subscriber::fmt()
         .with_env_filter(env_filter)
+        .with_ansi(use_ansi)
         .with_target(false)
         .init();
 
@@ -249,6 +256,9 @@ fn build_config(args: &CommonSyncArgs) -> Result<Config, String> {
     }
     if !args.excludes.is_empty() {
         config.exclude_globs.extend(args.excludes.iter().cloned());
+    }
+    if args.no_gitignore {
+        config.respect_gitignore = false;
     }
     if let Some(ref name) = args.author_name {
         config.author_name = name.clone();

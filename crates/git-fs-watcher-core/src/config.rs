@@ -23,6 +23,8 @@ pub struct Config {
     /// Maximum file size in bytes to mirror and commit. `0` means unlimited.
     pub max_file_size_bytes: u64,
     pub exclude_globs: Vec<String>,
+    /// Whether to respect `.gitignore` and `.git/info/exclude` files in `source_dir` (default: `true`).
+    pub respect_gitignore: bool,
     pub author_name: String,
     pub author_email: String,
     pub flush_on_stop: bool,
@@ -46,6 +48,7 @@ impl Default for Config {
             min_interval_ms: DEFAULT_MIN_INTERVAL_MS,
             max_file_size_bytes: DEFAULT_MAX_FILE_SIZE_BYTES,
             exclude_globs: Vec::new(),
+            respect_gitignore: true,
             author_name: DEFAULT_AUTHOR_NAME.to_string(),
             author_email: DEFAULT_AUTHOR_EMAIL.to_string(),
             flush_on_stop: true,

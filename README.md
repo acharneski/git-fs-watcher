@@ -7,7 +7,7 @@ A Linux filesystem watcher, CLI, and C-linkable Rust library that mirrors a dire
 1. **Hardlink Mirroring**: Replicates the directory structure of `source` into `mirror` and hardlinks regular files (`link(2)`). Both trees share the same inodes (zero extra working-tree disk space), while `mirror` has its own independent `.git` repository.
 2. **Recursive Linux `inotify`**: Watches the source tree for creates, writes (`IN_CLOSE_WRITE`), deletes, renames/moves, and attribute changes (`chmod +x`), automatically recovering via full reconciliation on `IN_Q_OVERFLOW`.
 3. **Batched Auto-Commits**: Coalesces rapid bursts with configurable `debounce` and `max-wait` timers, then stages and commits in-process using `libgit2`.
-4. **Storage Hygiene**: Excludes nested `.git` directories, `.gitignore` files, user-specified globs, and files larger than `max_file_size_bytes` (default **5 MiB**), with periodic `git gc --auto`.
+4. **Storage Hygiene**: Respects `.gitignore` and `.git/info/exclude` rules (including nested `.gitignore` files and live updates; disable with `--no-gitignore`), excludes nested `.git` directories, user-specified globs, and files larger than `max_file_size_bytes` (default **5 MiB**), with periodic `git gc --auto`.
 
 > **Important**: Hardlinked files share inodes. Treat the mirror working tree as read-only. To restore a previous version, read from Git history (`git -C <mirror> show <rev>:<path>`, `git archive`, or `git worktree`) instead of editing mirror files in-place.
 
@@ -125,6 +125,7 @@ max_wait_ms = 60000
 min_interval_ms = 1000
 max_file_size_bytes = 5242880 # 5 MiB (0 = unlimited)
 exclude_globs = ["*.swp", "*~", "target/", "node_modules/"]
+respect_gitignore = true
 author_name = "git-fs-watcher"
 author_email = "git-fs-watcher@localhost"
 flush_on_stop = true

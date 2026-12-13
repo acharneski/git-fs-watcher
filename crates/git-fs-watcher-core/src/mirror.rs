@@ -64,12 +64,6 @@ impl MirrorEngine {
             return Ok(Vec::new());
         }
 
-        if self.filter.should_ignore_path(rel) {
-            // If it previously existed in mirror (e.g., before a rule change), prune it.
-            let removed = self.remove_path(rel)?;
-            return Ok(removed.into_iter().map(|p| (p, ChangeKind::Deleted)).collect());
-        }
-
         let src = self.source_root.join(rel);
         let dst = self.mirror_root.join(rel);
 
@@ -83,6 +77,11 @@ impl MirrorEngine {
         };
 
         let ft = src_meta.file_type();
+        if self.filter.should_ignore(rel, ft.is_dir()) {
+            // If it previously existed in mirror (e.g., before a rule change), prune it.
+            let removed = self.remove_path(rel)?;
+            return Ok(removed.into_iter().map(|p| (p, ChangeKind::Deleted)).collect());
+        }
         if ft.is_dir() {
             self.ensure_mirror_dir(&dst)?;
             return Ok(Vec::new());
@@ -150,9 +149,10 @@ impl MirrorEngine {
 
     /// Recursively syncs a directory subtree from `source_root` to `mirror_root`.
     pub fn sync_subtree(&self, rel_dir: &Path) -> Result<Vec<(PathBuf, ChangeKind)>> {
-        if !rel_dir.as_os_str().is_empty() && self.filter.should_ignore_path(rel_dir) {
+        if !rel_dir.as_os_str().is_empty() && self.filter.should_ignore(rel_dir, true) {
             return Ok(Vec::new());
         }
+        self.filter.load_dir_gitignore(rel_dir);
         let mut changes = Vec::new();
         let src_dir = if rel_dir.as_os_str().is_empty() {
             self.source_root.clone()
@@ -182,17 +182,18 @@ impl MirrorEngine {
                 rel_dir.join(&name)
             };
 
-            if self.filter.should_ignore_path(&child_rel) {
-                continue;
-            }
-
             let meta = match fs::symlink_metadata(entry.path()) {
                 Ok(m) => m,
                 Err(e) if e.kind() == ErrorKind::NotFound => continue,
                 Err(e) => return Err(Error::io(entry.path(), e)),
             };
 
-            if meta.file_type().is_dir() {
+            let is_dir = meta.file_type().is_dir();
+            if self.filter.should_ignore(&child_rel, is_dir) {
+                continue;
+            }
+
+            if is_dir {
                 changes.extend(self.sync_subtree(&child_rel)?);
             } else {
                 changes.extend(self.sync_path(&child_rel)?);
@@ -264,10 +265,6 @@ impl MirrorEngine {
                 rel_dir.join(entry.file_name())
             };
 
-            if self.filter.should_ignore_path(&child_rel) {
-                continue;
-            }
-
             let meta = match fs::symlink_metadata(entry.path()) {
                 Ok(m) => m,
                 Err(e) if e.kind() == ErrorKind::NotFound => continue,
@@ -275,6 +272,9 @@ impl MirrorEngine {
             };
 
             let ft = meta.file_type();
+            if self.filter.should_ignore(&child_rel, ft.is_dir()) {
+                continue;
+            }
             if ft.is_dir() {
                 live_paths.insert(child_rel.clone());
                 self.ensure_mirror_dir(&self.mirror_root.join(&child_rel))?;

@@ -2,6 +2,7 @@ use crate::error::{Error, Result};
 use crate::filter::Filter;
 use inotify::{EventMask, Inotify, WatchDescriptor, WatchMask};
 use std::collections::HashMap;
+use std::ffi::OsStr;
 use std::fs;
 use std::io::ErrorKind;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
@@ -158,7 +159,7 @@ impl RecursiveWatcher {
     }
 
     pub fn watch_recursive(&mut self, rel_dir: &Path) -> Result<()> {
-        if !rel_dir.as_os_str().is_empty() && self.filter.should_ignore_path(rel_dir) {
+        if !rel_dir.as_os_str().is_empty() && self.filter.should_ignore(rel_dir, true) {
             return Ok(());
         }
 
@@ -167,6 +168,8 @@ impl RecursiveWatcher {
         } else {
             self.source_root.join(rel_dir)
         };
+
+        self.filter.load_dir_gitignore(rel_dir);
 
         if !self.path_to_wd.contains_key(rel_dir) {
             match self.inotify.watches().add(&abs_dir, Self::watch_mask()) {
@@ -200,10 +203,6 @@ impl RecursiveWatcher {
                 rel_dir.join(entry.file_name())
             };
 
-            if self.filter.should_ignore_path(&child_rel) {
-                continue;
-            }
-
             let meta = match fs::symlink_metadata(entry.path()) {
                 Ok(m) => m,
                 Err(e) if e.kind() == ErrorKind::NotFound => continue,
@@ -211,11 +210,29 @@ impl RecursiveWatcher {
             };
 
             if meta.file_type().is_dir() {
+                if self.filter.should_ignore(&child_rel, true) {
+                    continue;
+                }
                 self.watch_recursive(&child_rel)?;
             }
         }
 
         Ok(())
+    }
+
+    pub fn prune_ignored_watches(&mut self) {
+        let to_remove: Vec<(PathBuf, WatchDescriptor)> = self
+            .path_to_wd
+            .iter()
+            .filter(|(p, _)| !p.as_os_str().is_empty() && self.filter.should_ignore(p, true))
+            .map(|(p, wd)| (p.clone(), wd.clone()))
+            .collect();
+
+        for (p, wd) in to_remove {
+            self.path_to_wd.remove(&p);
+            self.wd_to_path.remove(&wd);
+            let _ = self.inotify.watches().remove(wd);
+        }
     }
 
     fn remove_watches_under(&mut self, rel_prefix: &Path) {
@@ -363,8 +380,40 @@ impl RecursiveWatcher {
 
                 let is_dir = mask.contains(EventMask::ISDIR);
 
+                // Detect changes to `.gitignore` files so ignore rules, watches, and mirror
+                // stay in sync dynamically while monitoring.
+                if !is_dir
+                    && self.filter.respects_gitignore()
+                    && child_rel.file_name() == Some(OsStr::new(".gitignore"))
+                {
+                    if mask.contains(EventMask::MOVED_TO) {
+                        if let Some(pm) = self.pending_moves.remove(&cookie) {
+                            out.push(FsEvent::RemovePath(pm.rel_path));
+                        }
+                    }
+                    let parent_ignored = !parent_rel.as_os_str().is_empty()
+                        && self.filter.should_ignore(&parent_rel, true);
+                    if !parent_ignored
+                        && mask.intersects(
+                            EventMask::CREATE
+                                | EventMask::CLOSE_WRITE
+                                | EventMask::DELETE
+                                | EventMask::MOVED_FROM
+                                | EventMask::MOVED_TO,
+                        )
+                    {
+                        debug!(path = %child_rel.display(), "detected .gitignore change; reloading rules");
+                        self.filter.reload_gitignore();
+                        self.prune_ignored_watches();
+                        if !out.contains(&FsEvent::ResyncAll) {
+                            out.push(FsEvent::ResyncAll);
+                        }
+                    }
+                    continue;
+                }
+
                 if mask.contains(EventMask::MOVED_FROM) {
-                    if !self.filter.should_ignore_path(&child_rel) {
+                    if !self.filter.should_ignore(&child_rel, is_dir) {
                         self.pending_moves.insert(
                             cookie,
                             PendingMove {
@@ -382,7 +431,7 @@ impl RecursiveWatcher {
                     if let Some(pm) = prev {
                         // Internal rename/move within source tree.
                         out.push(FsEvent::RemovePath(pm.rel_path.clone()));
-                        if self.filter.should_ignore_path(&child_rel) {
+                        if self.filter.should_ignore(&child_rel, is_dir) {
                             if pm.is_dir {
                                 self.remove_watches_under(&pm.rel_path);
                             }
@@ -397,7 +446,7 @@ impl RecursiveWatcher {
                         }
                     } else {
                         // Moved into watched tree from outside.
-                        if self.filter.should_ignore_path(&child_rel) {
+                        if self.filter.should_ignore(&child_rel, is_dir) {
                             continue;
                         }
                         if is_dir {
@@ -410,7 +459,7 @@ impl RecursiveWatcher {
                     continue;
                 }
 
-                if self.filter.should_ignore_path(&child_rel) {
+                if self.filter.should_ignore(&child_rel, is_dir) {
                     continue;
                 }
 

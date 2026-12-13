@@ -3,6 +3,7 @@ pub mod daemon;
 pub mod error;
 pub mod filter;
 pub mod git;
+mod gitignore;
 pub mod lock;
 pub mod mirror;
 pub mod scheduler;
