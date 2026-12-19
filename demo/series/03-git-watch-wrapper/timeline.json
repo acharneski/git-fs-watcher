@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "slug": "03-git-watch-wrapper",
+  "title": "Episode 3 — git watch Convenience Wrapper",
+  "projectName": "git-fs-watcher",
+  "generatedAt": "2026-12-19T19:23:18.221Z",
+  "clockOriginEpochMs": 1797708158844,
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "video": {
+    "videoRelPath": "video.mp4",
+    "srtRelPath": "video.srt",
+    "vttRelPath": "video.vtt",
+    "durationMs": 35920,
+    "rawVideoDurationMs": 35400
+  },
+  "segments": {
+    "introSplash": {
+      "startMs": 141,
+      "endMs": 2604,
+      "durationMs": 2463,
+      "label": "The git watch Subcommand"
+    },
+    "gameplay": {
+      "startMs": 2604,
+      "endMs": 31510,
+      "durationMs": 28906,
+      "label": "gameplay"
+    },
+    "outroSplash": {
+      "startMs": 31510,
+      "endMs": 35379,
+      "durationMs": 3869,
+      "label": "Explore git-fs-watcher · Hardlink Git Mirror"
+    },
+    "sections": [
+      {
+        "title": "Episode 3: Start, list, inspect, and stop a background watcher with git watch",
+        "status": "passed",
+        "startMs": 0,
+        "endMs": 35637,
+        "durationMs": 35693
+      }
+    ]
+  },
+  "events": [
+    {
+      "kind": "splash_intro",
+      "label": "The git watch Subcommand",
+      "startMs": 141,
+      "endMs": 2604,
+      "box": {
+        "x": 168.4,
+        "y": 313.7,
+        "width": 1103.2,
+        "height": 408.5,
+        "normX": 0.1169,
+        "normY": 0.3137,
+        "normWidth": 0.7661,
+        "normHeight": 0.4085
+      },
+      "data": {
+        "badge": "Episode 3",
+        "title": "The git watch Subcommand",
+        "subtitle": "Manage background filesystem watchers directly from Git with automatic branch snapshots.",
+        "commands": [
+          "git watch auto-snapshot",
+          "git watch --list",
+          "git watch --off"
+        ],
+        "theme": "system"
+      },
+      "id": 1,
+      "durationMs": 2463
+    },
+    {
+      "kind": "narration",
+      "label": "cue-1",
+      "startMs": 3246,
+      "endMs": 12526,
+      "durationMs": 9280,
+      "data": {
+        "cueIndex": 1,
+        "text": "Inside any Git repository, git watch starts a background watcher that pushes automatic snapshots to a dedicated branch without touching your working branch.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 2
+    },
+    {
+      "kind": "screenshot",
+      "label": "git-watch-start",
+      "startMs": 12985,
+      "endMs": 13414,
+      "data": {
+        "slug": "git-watch-start",
+        "narrative": "Starting a background watcher via git watch.",
+        "imageRelPath": "screenshots/01-git-watch-start.webp",
+        "index": 1
+      },
+      "id": 3,
+      "durationMs": 429
+    },
+    {
+      "kind": "narration",
+      "label": "cue-2",
+      "startMs": 13414,
+      "endMs": 21334,
+      "durationMs": 7920,
+      "data": {
+        "cueIndex": 2,
+        "text": "Use git watch --list to inspect active watchers, and edit a file to trigger an automatic snapshot push.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 4
+    },
+    {
+      "kind": "marker",
+      "label": "git-watch-list",
+      "startMs": 21788,
+      "endMs": 21788,
+      "id": 5,
+      "durationMs": 0
+    },
+    {
+      "kind": "screenshot",
+      "label": "git-watch-list",
+      "startMs": 21792,
+      "endMs": 22208,
+      "data": {
+        "slug": "git-watch-list",
+        "narrative": "Active watcher listed by git watch --list.",
+        "imageRelPath": "screenshots/02-git-watch-list.webp",
+        "index": 2
+      },
+      "id": 6,
+      "durationMs": 416
+    },
+    {
+      "kind": "narration",
+      "label": "cue-3",
+      "startMs": 22208,
+      "endMs": 30608,
+      "durationMs": 8400,
+      "data": {
+        "cueIndex": 3,
+        "text": "Verify the new snapshot commits on the auto-snapshot branch, then stop the background watcher cleanly with git watch --off.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 7
+    },
+    {
+      "kind": "screenshot",
+      "label": "git-watch-off",
+      "startMs": 31066,
+      "endMs": 31507,
+      "data": {
+        "slug": "git-watch-off",
+        "narrative": "Watcher stopped cleanly and auto-snapshot branch history verified.",
+        "imageRelPath": "screenshots/03-git-watch-off.webp",
+        "index": 3
+      },
+      "id": 8,
+      "durationMs": 441
+    },
+    {
+      "kind": "splash_outro",
+      "label": "Explore git-fs-watcher · Hardlink Git Mirror",
+      "startMs": 31510,
+      "endMs": 35379,
+      "box": {
+        "x": 168.4,
+        "y": 225.7,
+        "width": 1103.2,
+        "height": 584.6,
+        "normX": 0.1169,
+        "normY": 0.2257,
+        "normWidth": 0.7661,
+        "normHeight": 0.5846
+      },
+      "data": {
+        "heading": "Explore git-fs-watcher · Hardlink Git Mirror",
+        "repoUrl": "https://github.com/acharneski/git-fs-watcher",
+        "installCmd": "curl -fsSL https://raw.githubusercontent.com/acharneski/git-fs-watcher/main/install.sh | sh",
+        "theme": "system",
+        "qrBox": {
+          "x": 945.6,
+          "y": 377.6,
+          "width": 254.1,
+          "height": 280.7,
+          "normX": 0.6566,
+          "normY": 0.3776,
+          "normWidth": 0.1765,
+          "normHeight": 0.2807
+        }
+      },
+      "id": 9,
+      "durationMs": 3869
+    }
+  ]
+}

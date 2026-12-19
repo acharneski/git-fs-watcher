@@ -1,0 +1,14 @@
+WEBVTT
+
+1
+00:00:03.246 --> 00:00:12.526
+Inside any Git repository, git watch starts a background watcher that pushes automatic snapshots to a dedicated branch without touching your working branch.
+
+2
+00:00:13.414 --> 00:00:21.334
+Use git watch --list to inspect active watchers, and edit a file to trigger an automatic snapshot push.
+
+3
+00:00:22.208 --> 00:00:30.608
+Verify the new snapshot commits on the auto-snapshot branch, then stop the background watcher cleanly with git watch --off.
+

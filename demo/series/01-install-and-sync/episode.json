@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "slug": "01-install-and-sync",
+  "title": "Episode 1 — Install, One-Shot Sync & Hardlink Mirror",
+  "projectName": "git-fs-watcher",
+  "generatedAt": "2026-12-19T19:21:48.466Z",
+  "theme": "dark",
+  "stats": {
+    "sectionsTotal": 1,
+    "sectionsPassed": 1,
+    "sectionsFailed": 0,
+    "screenshots": 3
+  },
+  "video": {
+    "videoRelPath": "video.mp4",
+    "srtRelPath": "video.srt",
+    "vttRelPath": "video.vtt",
+    "ttsProvider": "elevenlabs",
+    "ttsVoice": "eVbXsk380msCd98VvvmQ",
+    "ttsModel": "eleven_v4",
+    "durationSec": 40.68,
+    "cueCount": 4
+  },
+  "timelineRelPath": "timeline.json",
+  "sections": [
+    {
+      "title": "Episode 1: Verify installation, run one-shot sync, and verify hardlinks",
+      "status": "passed",
+      "entries": [
+        {
+          "kind": "command",
+          "text": "git-fs-watcher --version && git-watch --version"
+        },
+        {
+          "kind": "screenshot",
+          "text": "Installed git-fs-watcher and git-watch versions.",
+          "imageRelPath": "screenshots/01-watcher-versions.webp",
+          "alt": "Installed git-fs-watcher and git-watch versions."
+        },
+        {
+          "kind": "command",
+          "text": "git-fs-watcher sync --source ./project --mirror ./mirror"
+        },
+        {
+          "kind": "screenshot",
+          "text": "One-shot sync creates and commits the Git mirror.",
+          "imageRelPath": "screenshots/02-one-shot-sync.webp",
+          "alt": "One-shot sync creates and commits the Git mirror."
+        },
+        {
+          "kind": "command",
+          "text": "git-fs-watcher status --mirror ./mirror && stat -c '%i %h %n' project/src/main.rs mirror/src/main.rs"
+        },
+        {
+          "kind": "screenshot",
+          "text": "Mirror status and matching inode numbers confirming zero-copy hardlinks.",
+          "imageRelPath": "screenshots/03-status-and-inodes.webp",
+          "alt": "Mirror status and matching inode numbers confirming zero-copy hardlinks."
+        }
+      ],
+      "durationMs": 40496
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "slug": "02-live-monitor-and-gitignore",
+  "title": "Episode 2 — Live inotify Monitor & .gitignore Hygiene",
+  "projectName": "git-fs-watcher",
+  "generatedAt": "2026-12-19T19:22:31.609Z",
+  "theme": "dark",
+  "stats": {
+    "sectionsTotal": 1,
+    "sectionsPassed": 1,
+    "sectionsFailed": 0,
+    "screenshots": 3
+  },
+  "video": {
+    "videoRelPath": "video.mp4",
+    "srtRelPath": "video.srt",
+    "vttRelPath": "video.vtt",
+    "ttsProvider": "elevenlabs",
+    "ttsVoice": "eVbXsk380msCd98VvvmQ",
+    "ttsModel": "eleven_v4",
+    "durationSec": 33.32,
+    "cueCount": 3
+  },
+  "timelineRelPath": "timeline.json",
+  "sections": [
+    {
+      "title": "Episode 2: Live filesystem monitoring, batched commits, and gitignore filtering",
+      "status": "passed",
+      "entries": [
+        {
+          "kind": "command",
+          "text": "git-fs-watcher monitor --source ./project --mirror ./mirror --debounce 300ms --max-wait 1s &"
+        },
+        {
+          "kind": "screenshot",
+          "text": "Background inotify monitor running.",
+          "imageRelPath": "screenshots/01-monitor-started.webp",
+          "alt": "Background inotify monitor running."
+        },
+        {
+          "kind": "command",
+          "text": "echo '// telemetry enabled' >> project/src/main.rs && echo 'scratch' > project/debug.tmp"
+        },
+        {
+          "kind": "screenshot",
+          "text": "Tracked edit mirrored while debug.tmp is excluded by .gitignore.",
+          "imageRelPath": "screenshots/02-gitignore-filtering.webp",
+          "alt": "Tracked edit mirrored while debug.tmp is excluded by .gitignore."
+        },
+        {
+          "kind": "command",
+          "text": "kill -TERM $WPID && git -C mirror log --oneline --stat -n 3"
+        },
+        {
+          "kind": "screenshot",
+          "text": "Auto-committed snapshot history in the independent mirror repository.",
+          "imageRelPath": "screenshots/03-mirror-history.webp",
+          "alt": "Auto-committed snapshot history in the independent mirror repository."
+        }
+      ],
+      "durationMs": 33054
+    }
+  ]
+}

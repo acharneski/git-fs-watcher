@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "slug": "03-git-watch-wrapper",
+  "title": "Episode 3 — git watch Convenience Wrapper",
+  "projectName": "git-fs-watcher",
+  "generatedAt": "2026-12-19T19:23:18.222Z",
+  "theme": "dark",
+  "stats": {
+    "sectionsTotal": 1,
+    "sectionsPassed": 1,
+    "sectionsFailed": 0,
+    "screenshots": 3
+  },
+  "video": {
+    "videoRelPath": "video.mp4",
+    "srtRelPath": "video.srt",
+    "vttRelPath": "video.vtt",
+    "ttsProvider": "elevenlabs",
+    "ttsVoice": "eVbXsk380msCd98VvvmQ",
+    "ttsModel": "eleven_v4",
+    "durationSec": 35.92,
+    "cueCount": 3
+  },
+  "timelineRelPath": "timeline.json",
+  "sections": [
+    {
+      "title": "Episode 3: Start, list, inspect, and stop a background watcher with git watch",
+      "status": "passed",
+      "entries": [
+        {
+          "kind": "command",
+          "text": "git watch auto-snapshot --debounce 300ms --max-wait 1s"
+        },
+        {
+          "kind": "screenshot",
+          "text": "Starting a background watcher via git watch.",
+          "imageRelPath": "screenshots/01-git-watch-start.webp",
+          "alt": "Starting a background watcher via git watch."
+        },
+        {
+          "kind": "command",
+          "text": "git watch --list && echo 'pub fn tick() {}' >> src/main.rs"
+        },
+        {
+          "kind": "screenshot",
+          "text": "Active watcher listed by git watch --list.",
+          "imageRelPath": "screenshots/02-git-watch-list.webp",
+          "alt": "Active watcher listed by git watch --list."
+        },
+        {
+          "kind": "command",
+          "text": "git watch --off && git log --oneline auto-snapshot -n 3"
+        },
+        {
+          "kind": "screenshot",
+          "text": "Watcher stopped cleanly and auto-snapshot branch history verified.",
+          "imageRelPath": "screenshots/03-git-watch-off.webp",
+          "alt": "Watcher stopped cleanly and auto-snapshot branch history verified."
+        }
+      ],
+      "durationMs": 35693
+    }
+  ]
+}

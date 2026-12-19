@@ -4,3 +4,9 @@
 *.out
 examples/c_host_dyn
 examples/c_host_static
+e2e/node_modules/
+e2e/.tts-cache/
+e2e/test-results/
+
+*.web*
+*.mp*

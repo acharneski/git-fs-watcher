@@ -1,0 +1,16 @@
+1
+00:00:03,117 --> 00:00:13,677
+git-fs-watcher mirrors a source directory into an independent Git repository using hardlinks, giving you instant versioned snapshots with zero duplicate file storage.
+
+2
+00:00:14,133 --> 00:00:20,693
+After installing, verify both git-fs-watcher and the git-watch subcommand wrapper are on your PATH.
+
+3
+00:00:21,593 --> 00:00:27,033
+Run a one-shot sync to initialize the mirror repository and commit the current project tree.
+
+4
+00:00:27,911 --> 00:00:35,351
+Inspect mirror status and compare file inodes to confirm the source and mirror share the exact same underlying storage.
+
