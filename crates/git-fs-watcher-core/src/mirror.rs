@@ -1,5 +1,5 @@
 use crate::error::{Error, Result};
-use crate::filter::{Filter, LOCK_FILE_NAME};
+use crate::filter::{is_inside_nested_git_repo, is_nested_git_dir, Filter, LOCK_FILE_NAME};
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs;
@@ -77,7 +77,9 @@ impl MirrorEngine {
         };
 
         let ft = src_meta.file_type();
-        if self.filter.should_ignore(rel, ft.is_dir()) {
+        if is_inside_nested_git_repo(&self.source_root, rel)
+            || self.filter.should_ignore(rel, ft.is_dir())
+        {
             // If it previously existed in mirror (e.g., before a rule change), prune it.
             let removed = self.remove_path(rel)?;
             return Ok(removed.into_iter().map(|p| (p, ChangeKind::Deleted)).collect());
@@ -149,7 +151,10 @@ impl MirrorEngine {
 
     /// Recursively syncs a directory subtree from `source_root` to `mirror_root`.
     pub fn sync_subtree(&self, rel_dir: &Path) -> Result<Vec<(PathBuf, ChangeKind)>> {
-        if !rel_dir.as_os_str().is_empty() && self.filter.should_ignore(rel_dir, true) {
+        if !rel_dir.as_os_str().is_empty()
+            && (is_inside_nested_git_repo(&self.source_root, rel_dir)
+                || self.filter.should_ignore(rel_dir, true))
+        {
             return Ok(Vec::new());
         }
         self.filter.load_dir_gitignore(rel_dir);
@@ -189,7 +194,9 @@ impl MirrorEngine {
             };
 
             let is_dir = meta.file_type().is_dir();
-            if self.filter.should_ignore(&child_rel, is_dir) {
+            if (is_dir && is_nested_git_dir(&self.source_root, &child_rel))
+                || self.filter.should_ignore(&child_rel, is_dir)
+            {
                 continue;
             }
 
@@ -272,7 +279,9 @@ impl MirrorEngine {
             };
 
             let ft = meta.file_type();
-            if self.filter.should_ignore(&child_rel, ft.is_dir()) {
+            if (ft.is_dir() && is_nested_git_dir(&self.source_root, &child_rel))
+                || self.filter.should_ignore(&child_rel, ft.is_dir())
+            {
                 continue;
             }
             if ft.is_dir() {

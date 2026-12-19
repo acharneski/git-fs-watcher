@@ -7,7 +7,7 @@ A Linux filesystem watcher, CLI, and C-linkable Rust library that mirrors a dire
 1. **Hardlink Mirroring**: Replicates the directory structure of `source` into `mirror` and hardlinks regular files (`link(2)`). Both trees share the same inodes (zero extra working-tree disk space), while `mirror` has its own independent `.git` repository.
 2. **Recursive Linux `inotify`**: Watches the source tree for creates, writes (`IN_CLOSE_WRITE`), deletes, renames/moves, and attribute changes (`chmod +x`), automatically recovering via full reconciliation on `IN_Q_OVERFLOW`.
 3. **Batched Auto-Commits**: Coalesces rapid bursts with configurable `debounce` and `max-wait` timers, then stages and commits in-process using `libgit2`.
-4. **Storage Hygiene**: Respects `.gitignore` and `.git/info/exclude` rules (including nested `.gitignore` files and live updates; disable with `--no-gitignore`), excludes nested `.git` directories, user-specified globs, and files larger than `max_file_size_bytes` (default **5 MiB**), with periodic `git gc --auto`.
+4. **Storage Hygiene**: Respects `.gitignore` and `.git/info/exclude` rules (including nested `.gitignore` files and live updates; disable with `--no-gitignore`), skips Git submodules and nested Git repositories (never recursing into them), excludes `.git` directories, user-specified globs, and files larger than `max_file_size_bytes` (default **5 MiB**), with periodic `git gc --auto`.
 
 > **Important**: Hardlinked files share inodes. Treat the mirror working tree as read-only. To restore a previous version, read from Git history (`git -C <mirror> show <rev>:<path>`, `git archive`, or `git worktree`) instead of editing mirror files in-place.
 
@@ -81,6 +81,8 @@ git watch --off --remote
 ```
 
 Optional flags (`--debounce`, `--max-wait`, `--min-interval`, `--max-file-size`, `--exclude`, `--force`) are forwarded to `git-fs-watcher monitor`.
+
+By default, `git watch` and `git watch --off` automatically recurse into all initialized Git submodules (including nested submodules), starting or stopping an independent watcher for each submodule repository. Pass `--no-submodules` to operate only on the current repository.
 
 ## CLI Usage
 

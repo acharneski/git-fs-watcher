@@ -1,7 +1,10 @@
 use clap::Parser;
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::env;
+use std::ffi::OsStr;
 use std::fs::{self, OpenOptions};
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -23,12 +26,12 @@ const MIRROR_DIR_NAME: &str = "mirror";
     about = "Manage background git-fs-watcher daemons under ~/.git-watchers/",
     long_about = "Convenience wrapper for git-fs-watcher.\n\n\
         Usage:\n  \
-        git watch <branch_fs_watch>             Watch current branch, push to local repo\n  \
-        git watch <remote> <branch_fs_watch>    Watch current branch, push to remote repo\n  \
+        git watch <branch_fs_watch>             Watch current branch (+ submodules recursively), push to local repo\n  \
+        git watch <remote> <branch_fs_watch>    Watch current branch (+ submodules recursively), push to remote repo\n  \
         git watch --list                        List active local watchers\n  \
         git watch --remote                      List all active watchers (including remotes)\n  \
-        git watch --off                         Stop local watcher for current branch\n  \
-        git watch --off --remote [remote]       Stop remote watcher(s) for current branch"
+        git watch --off                         Stop local watcher(s) for current branch (+ submodules recursively)\n  \
+        git watch --off --remote [remote]       Stop remote watcher(s) for current branch (+ submodules recursively)"
 )]
 struct Cli {
     /// List active local watchers
@@ -74,6 +77,10 @@ struct Cli {
     /// Force-push to the target branch (+HEAD:refs/heads/<branch>)
     #[arg(long)]
     force: bool,
+
+    /// Do not recursively start or stop watchers for initialized Git submodules
+    #[arg(long)]
+    no_submodules: bool,
 
     /// Positional arguments: <branch_fs_watch> | <remote> <branch_fs_watch>
     #[arg(value_name = "ARGS")]
@@ -124,12 +131,12 @@ fn run(cli: Cli) -> Result<(), String> {
                 return Err("usage: git watch --off --remote [remote]".into());
             }
             let filter_remote = cli.args.first().map(|s| s.as_str());
-            return cmd_off(&watchers_root, true, filter_remote);
+            return cmd_off(&watchers_root, true, filter_remote, !cli.no_submodules);
         } else {
             if !cli.args.is_empty() {
                 return Err("usage: git watch --off".into());
             }
-            return cmd_off(&watchers_root, false, None);
+            return cmd_off(&watchers_root, false, None, !cli.no_submodules);
         }
     }
 
@@ -156,6 +163,11 @@ fn run(cli: Cli) -> Result<(), String> {
     }
 }
 
+enum StartOutcome {
+    Started,
+    AlreadyRunning { id: String, pid: u32 },
+}
+
 fn cmd_start(
     watchers_root: &Path,
     remote_name: Option<&str>,
@@ -163,9 +175,55 @@ fn cmd_start(
     cli: &Cli,
 ) -> Result<(), String> {
     let repo_root = current_git_repo_root()?;
-    let source_branch = current_git_branch(&repo_root)?;
 
-    validate_branch_name(&repo_root, watch_branch)?;
+    match start_watcher_for_repo(watchers_root, &repo_root, remote_name, watch_branch, cli)? {
+        StartOutcome::Started => {}
+        StartOutcome::AlreadyRunning { id, pid } => {
+            let stop_hint = if remote_name.is_some() {
+                "git watch --off --remote"
+            } else {
+                "git watch --off"
+            };
+            return Err(format!(
+                "watcher '{id}' is already running (pid {pid}); stop it first with `{stop_hint}`"
+            ));
+        }
+    }
+
+    if !cli.no_submodules {
+        let submodules = discover_submodules_recursive(&repo_root)?;
+        for sub_root in submodules {
+            match start_watcher_for_repo(watchers_root, &sub_root, remote_name, watch_branch, cli) {
+                Ok(StartOutcome::Started) => {}
+                Ok(StartOutcome::AlreadyRunning { id, pid }) => {
+                    println!(
+                        "Submodule watcher already running (pid {pid}): {} ({id})",
+                        sub_root.display()
+                    );
+                }
+                Err(err) => {
+                    eprintln!(
+                        "warning: skipping submodule {}: {err}",
+                        sub_root.display()
+                    );
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn start_watcher_for_repo(
+    watchers_root: &Path,
+    repo_root: &Path,
+    remote_name: Option<&str>,
+    watch_branch: &str,
+    cli: &Cli,
+) -> Result<StartOutcome, String> {
+    let source_branch = current_git_branch(repo_root)?;
+
+    validate_branch_name(repo_root, watch_branch)?;
 
     if remote_name.is_none() && watch_branch == source_branch {
         return Err(format!(
@@ -175,7 +233,7 @@ fn cmd_start(
 
     let (is_remote, push_target) = match remote_name {
         Some(remote) => {
-            let url = resolve_remote_push_url(&repo_root, remote)?;
+            let url = resolve_remote_push_url(repo_root, remote)?;
             (true, url)
         }
         None => (false, repo_root.to_string_lossy().into_owned()),
@@ -188,9 +246,9 @@ fn cmd_start(
         )
     })?;
 
-    ensure_same_filesystem(&repo_root, watchers_root)?;
+    ensure_same_filesystem(repo_root, watchers_root)?;
 
-    let id = make_watcher_id(&repo_root, &source_branch, remote_name);
+    let id = make_watcher_id(repo_root, &source_branch, remote_name);
     let watcher_dir = watchers_root.join(&id);
     let pid_file = watcher_dir.join(PID_FILE);
     let log_file = watcher_dir.join(LOG_FILE);
@@ -199,14 +257,10 @@ fn cmd_start(
 
     // Check if an active watcher already exists for this (repo, branch, scope).
     if let Some(existing_pid) = read_live_pid(&pid_file) {
-        let stop_hint = if is_remote {
-            "git watch --off --remote"
-        } else {
-            "git watch --off"
-        };
-        return Err(format!(
-            "watcher '{id}' is already running (pid {existing_pid}); stop it first with `{stop_hint}`"
-        ));
+        return Ok(StartOutcome::AlreadyRunning {
+            id,
+            pid: existing_pid,
+        });
     } else if pid_file.exists() {
         let _ = fs::remove_file(&pid_file);
     }
@@ -218,7 +272,7 @@ fn cmd_start(
         )
     })?;
 
-    seed_mirror_repo(&repo_root, &mirror_dir, &push_target, watch_branch, is_remote)?;
+    seed_mirror_repo(repo_root, &mirror_dir, &push_target, watch_branch, is_remote)?;
 
     let watcher_bin = find_watcher_binary()?;
 
@@ -310,7 +364,7 @@ fn cmd_start(
 
     let record = WatcherRecord {
         id: id.clone(),
-        repo_root: repo_root.clone(),
+        repo_root: repo_root.to_path_buf(),
         source_branch: source_branch.clone(),
         watch_branch: watch_branch.to_string(),
         is_remote,
@@ -340,7 +394,7 @@ fn cmd_start(
     println!("  Mirror: {}", mirror_dir.display());
     println!("  Log:    {}", log_file.display());
     println!("  PID:    {}", pid_file.display());
-    Ok(())
+    Ok(StartOutcome::Started)
 }
 
 fn cmd_list(watchers_root: &Path, include_remotes: bool) -> Result<(), String> {
@@ -401,16 +455,34 @@ fn cmd_off(
     watchers_root: &Path,
     remote_only: bool,
     filter_remote: Option<&str>,
+    include_submodules: bool,
 ) -> Result<(), String> {
     let repo_root = current_git_repo_root()?;
     let source_branch = current_git_branch(&repo_root)?;
+
+    let mut targets: Vec<(PathBuf, String)> = vec![(repo_root.clone(), source_branch.clone())];
+    if include_submodules {
+        match discover_submodules_recursive(&repo_root) {
+            Ok(subs) => {
+                for sub_root in subs {
+                    if let Ok(sub_branch) = current_git_branch(&sub_root) {
+                        targets.push((sub_root, sub_branch));
+                    }
+                }
+            }
+            Err(err) => {
+                eprintln!("warning: failed to enumerate submodules: {err}");
+            }
+        }
+    }
 
     let all_active = load_active_watchers(watchers_root)?;
     let matching: Vec<ActiveWatcher> = all_active
         .iter()
         .filter(|w| {
-            w.record.repo_root == repo_root
-                && w.record.source_branch == source_branch
+            targets
+                .iter()
+                .any(|(r, b)| w.record.repo_root == *r && w.record.source_branch == *b)
                 && w.record.is_remote == remote_only
                 && match filter_remote {
                     Some(r) => w.record.remote_name.as_deref() == Some(r),
@@ -423,8 +495,9 @@ fn cmd_off(
     if matching.is_empty() {
         if !remote_only {
             let has_remote = all_active.iter().any(|w| {
-                w.record.repo_root == repo_root
-                    && w.record.source_branch == source_branch
+                targets
+                    .iter()
+                    .any(|(r, b)| w.record.repo_root == *r && w.record.source_branch == *b)
                     && w.record.is_remote
             });
             if has_remote {
@@ -550,6 +623,44 @@ fn current_git_repo_root() -> Result<PathBuf, String> {
     }
     let raw = String::from_utf8_lossy(&out.stdout).trim().to_string();
     fs::canonicalize(&raw).map_err(|e| format!("failed to canonicalize repo root '{raw}': {e}"))
+}
+
+/// Discovers all initialized Git submodules under `repo_root`, recursively.
+fn discover_submodules_recursive(repo_root: &Path) -> Result<Vec<PathBuf>, String> {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .args([
+            "submodule",
+            "foreach",
+            "--quiet",
+            "--recursive",
+            "printf '%s\\0' \"$toplevel/$sm_path\"",
+        ])
+        .output()
+        .map_err(|e| format!("failed to list git submodules: {e}"))?;
+
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("git submodule foreach failed: {}", stderr.trim()));
+    }
+
+    let mut seen: HashSet<PathBuf> = HashSet::new();
+    seen.insert(repo_root.to_path_buf());
+    let mut submodules = Vec::new();
+
+    for raw in out.stdout.split(|&b| b == 0) {
+        if raw.is_empty() {
+            continue;
+        }
+        let path = PathBuf::from(OsStr::from_bytes(raw));
+        let canon = fs::canonicalize(&path).unwrap_or(path);
+        if seen.insert(canon.clone()) {
+            submodules.push(canon);
+        }
+    }
+
+    Ok(submodules)
 }
 
 fn current_git_branch(repo_root: &Path) -> Result<String, String> {

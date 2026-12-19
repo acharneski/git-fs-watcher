@@ -1,5 +1,5 @@
 use crate::error::{Error, Result};
-use crate::filter::Filter;
+use crate::filter::{is_inside_nested_git_repo, is_nested_git_dir, Filter};
 use inotify::{EventMask, Inotify, WatchDescriptor, WatchMask};
 use std::collections::HashMap;
 use std::ffi::OsStr;
@@ -159,7 +159,10 @@ impl RecursiveWatcher {
     }
 
     pub fn watch_recursive(&mut self, rel_dir: &Path) -> Result<()> {
-        if !rel_dir.as_os_str().is_empty() && self.filter.should_ignore(rel_dir, true) {
+        if !rel_dir.as_os_str().is_empty()
+            && (is_inside_nested_git_repo(&self.source_root, rel_dir)
+                || self.filter.should_ignore(rel_dir, true))
+        {
             return Ok(());
         }
 
@@ -210,7 +213,9 @@ impl RecursiveWatcher {
             };
 
             if meta.file_type().is_dir() {
-                if self.filter.should_ignore(&child_rel, true) {
+                if is_nested_git_dir(&self.source_root, &child_rel)
+                    || self.filter.should_ignore(&child_rel, true)
+                {
                     continue;
                 }
                 self.watch_recursive(&child_rel)?;
@@ -224,7 +229,11 @@ impl RecursiveWatcher {
         let to_remove: Vec<(PathBuf, WatchDescriptor)> = self
             .path_to_wd
             .iter()
-            .filter(|(p, _)| !p.as_os_str().is_empty() && self.filter.should_ignore(p, true))
+            .filter(|(p, _)| {
+                !p.as_os_str().is_empty()
+                    && (is_inside_nested_git_repo(&self.source_root, p)
+                        || self.filter.should_ignore(p, true))
+            })
             .map(|(p, wd)| (p.clone(), wd.clone()))
             .collect();
 
@@ -379,6 +388,49 @@ impl RecursiveWatcher {
                 };
 
                 let is_dir = mask.contains(EventMask::ISDIR);
+
+                // If a `.git` file or directory is created/moved into a non-root watched
+                // directory, that directory has become a submodule or nested Git repository:
+                // stop watching it and prune it from the mirror.
+                if !parent_rel.as_os_str().is_empty()
+                    && child_rel.file_name() == Some(OsStr::new(".git"))
+                    && mask.intersects(EventMask::CREATE | EventMask::MOVED_TO)
+                {
+                    debug!(
+                        path = %parent_rel.display(),
+                        "detected nested .git; detaching watches and pruning from mirror"
+                    );
+                    self.remove_watches_under(&parent_rel);
+                    out.push(FsEvent::RemovePath(parent_rel));
+                    continue;
+                }
+
+                // Detect changes to `.gitmodules` at the root so submodule exclusions stay
+                // in sync dynamically while monitoring.
+                if !is_dir
+                    && parent_rel.as_os_str().is_empty()
+                    && child_rel == Path::new(".gitmodules")
+                    && mask.intersects(
+                        EventMask::CREATE
+                            | EventMask::CLOSE_WRITE
+                            | EventMask::DELETE
+                            | EventMask::MOVED_FROM
+                            | EventMask::MOVED_TO,
+                    )
+                {
+                    if mask.contains(EventMask::MOVED_TO) {
+                        if let Some(pm) = self.pending_moves.remove(&cookie) {
+                            out.push(FsEvent::RemovePath(pm.rel_path));
+                        }
+                    }
+                    debug!("detected .gitmodules change; reloading submodule paths");
+                    self.filter.reload_submodules();
+                    self.prune_ignored_watches();
+                    if !out.contains(&FsEvent::ResyncAll) {
+                        out.push(FsEvent::ResyncAll);
+                    }
+                    continue;
+                }
 
                 // Detect changes to `.gitignore` files so ignore rules, watches, and mirror
                 // stay in sync dynamically while monitoring.

@@ -244,7 +244,10 @@ impl GitignoreTree {
     }
 
     fn load_root_exclude(&mut self) {
-        let exclude_path = self.source_root.join(".git").join("info").join("exclude");
+        let Some(git_dir) = resolve_git_dir(&self.source_root) else {
+            return;
+        };
+        let exclude_path = git_dir.join("info").join("exclude");
         if let Ok(content) = fs::read_to_string(&exclude_path) {
             let parsed = GitignoreFile::parse(&content, &exclude_path);
             if !parsed.is_empty() {
@@ -278,17 +281,19 @@ impl GitignoreTree {
         };
 
         // Load enclosing repo's .git/info/exclude first (lowest precedence).
-        let exclude_path = repo_root.join(".git").join("info").join("exclude");
-        if let (Ok(content), Ok(prefix)) = (
-            fs::read_to_string(&exclude_path),
-            self.source_root.strip_prefix(&repo_root),
-        ) {
-            let parsed = GitignoreFile::parse(&content, &exclude_path);
-            if !parsed.is_empty() {
-                self.ancestor_scopes.push(AncestorScope {
-                    source_prefix: prefix.to_path_buf(),
-                    file: parsed,
-                });
+        if let Some(git_dir) = resolve_git_dir(&repo_root) {
+            let exclude_path = git_dir.join("info").join("exclude");
+            if let (Ok(content), Ok(prefix)) = (
+                fs::read_to_string(&exclude_path),
+                self.source_root.strip_prefix(&repo_root),
+            ) {
+                let parsed = GitignoreFile::parse(&content, &exclude_path);
+                if !parsed.is_empty() {
+                    self.ancestor_scopes.push(AncestorScope {
+                        source_prefix: prefix.to_path_buf(),
+                        file: parsed,
+                    });
+                }
             }
         }
 
@@ -335,6 +340,11 @@ impl GitignoreTree {
                 continue;
             }
 
+            // Do not recurse into submodules or nested Git repositories.
+            if fs::symlink_metadata(entry.path().join(".git")).is_ok() {
+                continue;
+            }
+
             let child_rel = if rel_dir.as_os_str().is_empty() {
                 PathBuf::from(&name)
             } else {
@@ -348,6 +358,31 @@ impl GitignoreTree {
             self.walk_and_load(&child_rel);
         }
     }
+}
+
+/// Resolves the actual Git directory for `repo_root`, supporting both a standard
+/// `.git/` directory and a `.git` gitfile (`gitdir: <path>`, used by submodules
+/// and linked worktrees).
+fn resolve_git_dir(repo_root: &Path) -> Option<PathBuf> {
+    let dot_git = repo_root.join(".git");
+    let meta = fs::symlink_metadata(&dot_git).ok()?;
+    if meta.file_type().is_dir() {
+        return Some(dot_git);
+    }
+    if meta.file_type().is_file() {
+        let content = fs::read_to_string(&dot_git).ok()?;
+        let first_line = content.lines().next()?.trim();
+        let raw = first_line.strip_prefix("gitdir:")?.trim();
+        if raw.is_empty() {
+            return None;
+        }
+        let path = PathBuf::from(raw);
+        if path.is_absolute() {
+            return Some(path);
+        }
+        return Some(repo_root.join(path));
+    }
+    None
 }
 
 fn strip_unescaped_trailing_spaces(line: &str) -> &str {

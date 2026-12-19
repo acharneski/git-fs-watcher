@@ -205,6 +205,7 @@ impl Watcher {
             }
             FsEvent::ResyncAll => {
                 info!("running full resync");
+                mirror.filter().reload_submodules();
                 mirror.filter().reload_gitignore();
                 fs_watcher.prune_ignored_watches();
                 fs_watcher.watch_recursive(std::path::Path::new(""))?;

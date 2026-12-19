@@ -306,3 +306,199 @@ fn resumes_existing_watch_branch_and_cleans_stale_pid() {
     let off2 = run_git_watch(&repo_dir, &watchers_dir, &["--off"]);
     assert!(off2.status.success());
 }
+
+#[test]
+fn recursive_submodule_watch_and_off() {
+    let tmp = TempDir::new().unwrap();
+    let watchers_dir = tmp.path().join("watchers");
+    fs::create_dir_all(&watchers_dir).unwrap();
+    let _guard = WatcherGuard {
+        watchers_dir: watchers_dir.clone(),
+    };
+
+    // Build a 3-level repo hierarchy: parent -> libs/child -> nested/grandchild.
+    let grandchild_src = tmp.path().join("grandchild-src");
+    init_test_repo(&grandchild_src);
+    fs::write(grandchild_src.join("gc.txt"), "gc initial\n").unwrap();
+    run_git(&grandchild_src, &["add", "gc.txt"]);
+    run_git(&grandchild_src, &["commit", "-m", "add gc.txt"]);
+
+    let child_src = tmp.path().join("child-src");
+    init_test_repo(&child_src);
+    fs::write(child_src.join("child.txt"), "child initial\n").unwrap();
+    run_git(&child_src, &["add", "child.txt"]);
+    run_git(&child_src, &["commit", "-m", "add child.txt"]);
+    run_git(
+        &child_src,
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            grandchild_src.to_str().unwrap(),
+            "nested/grandchild",
+        ],
+    );
+    run_git(&child_src, &["commit", "-m", "add grandchild submodule"]);
+
+    let parent_dir = tmp.path().join("parent");
+    init_test_repo(&parent_dir);
+    run_git(
+        &parent_dir,
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            child_src.to_str().unwrap(),
+            "libs/child",
+        ],
+    );
+    run_git(
+        &parent_dir,
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "update",
+            "--init",
+            "--recursive",
+        ],
+    );
+    run_git(&parent_dir, &["commit", "-m", "add child submodule"]);
+
+    let child_dir = parent_dir.join("libs/child");
+    let grandchild_dir = child_dir.join("nested/grandchild");
+    assert!(child_dir.join(".git").exists());
+    assert!(grandchild_dir.join(".git").exists());
+
+    // Start watcher from parent; should automatically start watchers for parent, child, and grandchild.
+    let start = run_git_watch(
+        &parent_dir,
+        &watchers_dir,
+        &[
+            "--debounce",
+            "100ms",
+            "--max-wait",
+            "500ms",
+            "--min-interval",
+            "50ms",
+            "sub-watch",
+        ],
+    );
+    assert!(
+        start.status.success(),
+        "start failed:\nstdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&start.stdout),
+        String::from_utf8_lossy(&start.stderr)
+    );
+
+    // Verify all three repos are listed as active watchers.
+    let list = run_git_watch(&parent_dir, &watchers_dir, &["--list"]);
+    assert!(list.status.success());
+    let list_out = String::from_utf8_lossy(&list.stdout);
+    let canon_parent = fs::canonicalize(&parent_dir).unwrap();
+    let canon_child = fs::canonicalize(&child_dir).unwrap();
+    let canon_grandchild = fs::canonicalize(&grandchild_dir).unwrap();
+    assert!(
+        list_out.contains(&canon_parent.to_string_lossy().into_owned()),
+        "parent missing from list:\n{list_out}"
+    );
+    assert!(
+        list_out.contains(&canon_child.to_string_lossy().into_owned()),
+        "child submodule missing from list:\n{list_out}"
+    );
+    assert!(
+        list_out.contains(&canon_grandchild.to_string_lossy().into_owned()),
+        "grandchild submodule missing from list:\n{list_out}"
+    );
+
+    // Edit files in all three repos.
+    fs::write(parent_dir.join("parent_edit.txt"), "from parent\n").unwrap();
+    fs::write(child_dir.join("child_edit.txt"), "from child\n").unwrap();
+    fs::write(grandchild_dir.join("gc_edit.txt"), "from grandchild\n").unwrap();
+
+    wait_for_branch_file(
+        &parent_dir,
+        "sub-watch",
+        "parent_edit.txt",
+        "from parent\n",
+        Duration::from_secs(5),
+    );
+    wait_for_branch_file(
+        &child_dir,
+        "sub-watch",
+        "child_edit.txt",
+        "from child\n",
+        Duration::from_secs(5),
+    );
+    wait_for_branch_file(
+        &grandchild_dir,
+        "sub-watch",
+        "gc_edit.txt",
+        "from grandchild\n",
+        Duration::from_secs(5),
+    );
+
+    // Ensure parent's watch branch does NOT contain submodule files, and child's watch branch
+    // does NOT contain grandchild's files.
+    let parent_tree = run_git(&parent_dir, &["ls-tree", "-r", "--name-only", "sub-watch"]);
+    assert!(
+        !parent_tree.contains("libs/child/child_edit.txt"),
+        "parent watch branch must not recurse into child submodule:\n{parent_tree}"
+    );
+    assert!(
+        !parent_tree.contains("gc_edit.txt"),
+        "parent watch branch must not recurse into grandchild submodule:\n{parent_tree}"
+    );
+
+    let child_tree = run_git(&child_dir, &["ls-tree", "-r", "--name-only", "sub-watch"]);
+    assert!(
+        !child_tree.contains("nested/grandchild/gc_edit.txt"),
+        "child watch branch must not recurse into grandchild submodule:\n{child_tree}"
+    );
+
+    // `git watch --off` from parent should stop parent + all recursive submodule watchers.
+    let off = run_git_watch(&parent_dir, &watchers_dir, &["--off"]);
+    assert!(
+        off.status.success(),
+        "off failed:\nstdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&off.stdout),
+        String::from_utf8_lossy(&off.stderr)
+    );
+
+    let list_after_off = run_git_watch(&parent_dir, &watchers_dir, &["--list"]);
+    let out_after_off = String::from_utf8_lossy(&list_after_off.stdout);
+    assert!(
+        out_after_off.contains("No active watchers"),
+        "expected all watchers stopped:\n{out_after_off}"
+    );
+
+    // `--no-submodules` should start only the parent watcher.
+    let start_no_sub = run_git_watch(
+        &parent_dir,
+        &watchers_dir,
+        &[
+            "--no-submodules",
+            "--debounce",
+            "100ms",
+            "--max-wait",
+            "500ms",
+            "--min-interval",
+            "50ms",
+            "sub-watch",
+        ],
+    );
+    assert!(start_no_sub.status.success());
+
+    let list_no_sub = run_git_watch(&parent_dir, &watchers_dir, &["--list"]);
+    let out_no_sub = String::from_utf8_lossy(&list_no_sub.stdout);
+    assert!(out_no_sub.contains(&canon_parent.to_string_lossy().into_owned()));
+    assert!(
+        !out_no_sub.contains(&canon_child.to_string_lossy().into_owned()),
+        "child should not be watched with --no-submodules:\n{out_no_sub}"
+    );
+
+    let off_final = run_git_watch(&parent_dir, &watchers_dir, &["--off", "--no-submodules"]);
+    assert!(off_final.status.success());
+}

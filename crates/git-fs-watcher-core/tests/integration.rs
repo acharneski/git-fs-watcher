@@ -269,3 +269,116 @@ fn monitor_respects_gitignore_and_reloads_on_live_edit() {
     control.request_stop();
     handle.join().unwrap();
 }
+
+#[test]
+fn sync_once_does_not_recurse_into_submodules_or_nested_repos() {
+    let tmp = TempDir::new().unwrap();
+    let src = tmp.path().join("src");
+    let dst = tmp.path().join("dst");
+    fs::create_dir_all(src.join(".git")).unwrap();
+    fs::create_dir_all(src.join("libs/sub/deep")).unwrap();
+    fs::create_dir_all(src.join("libs/uninit")).unwrap();
+    fs::create_dir_all(src.join("vendor/nested/.git")).unwrap();
+
+    fs::write(src.join("root.txt"), "root\n").unwrap();
+    fs::write(
+        src.join(".gitmodules"),
+        "[submodule \"libs/sub\"]\n\tpath = libs/sub\n\turl = ../sub\n\
+         [submodule \"libs/uninit\"]\n\tpath = libs/uninit\n\turl = ../uninit\n",
+    )
+    .unwrap();
+    // Initialized submodule uses a `.git` gitfile.
+    fs::write(
+        src.join("libs/sub/.git"),
+        "gitdir: ../../.git/modules/libs/sub\n",
+    )
+    .unwrap();
+    fs::write(src.join("libs/sub/sub.txt"), "inside submodule\n").unwrap();
+    fs::write(src.join("libs/sub/deep/a.txt"), "deep inside submodule\n").unwrap();
+    // Nested standalone git repo uses a `.git/` directory.
+    fs::write(src.join("vendor/nested/nested.txt"), "inside nested repo\n").unwrap();
+
+    let cfg = Config::new(&src, &dst);
+    let commit = Watcher::sync_once(cfg).unwrap().expect("expected commit");
+    assert!(commit.files_changed >= 2);
+
+    assert!(dst.join("root.txt").exists());
+    assert!(dst.join(".gitmodules").exists());
+    assert!(!dst.join("libs/sub").exists(), "initialized submodule must not be mirrored");
+    assert!(!dst.join("libs/uninit").exists(), "uninitialized submodule must not be mirrored");
+    assert!(!dst.join("vendor/nested").exists(), "nested git repo must not be mirrored");
+
+    // Watching a submodule directly (where source_root/.git is a gitfile) MUST still work
+    // for the submodule's own files while skipping any nested submodule inside it.
+    let sub_dst = tmp.path().join("sub_dst");
+    fs::create_dir_all(src.join("libs/sub/inner_sub")).unwrap();
+    fs::write(src.join("libs/sub/inner_sub/.git"), "gitdir: ../../../.git/modules/inner\n")
+        .unwrap();
+    fs::write(src.join("libs/sub/inner_sub/inner.txt"), "inner\n").unwrap();
+
+    let sub_cfg = Config::new(src.join("libs/sub"), &sub_dst);
+    Watcher::sync_once(sub_cfg).unwrap().expect("expected submodule commit");
+    assert!(sub_dst.join("sub.txt").exists());
+    assert!(sub_dst.join("deep/a.txt").exists());
+    assert!(
+        !sub_dst.join("inner_sub").exists(),
+        "nested submodule inside watched submodule must not be mirrored"
+    );
+}
+
+#[test]
+fn monitor_ignores_submodule_edits_and_prunes_dynamic_nested_repo() {
+    let tmp = TempDir::new().unwrap();
+    let src = tmp.path().join("src");
+    let dst = tmp.path().join("dst");
+    fs::create_dir_all(src.join("libs/sub")).unwrap();
+    fs::write(src.join("libs/sub/.git"), "gitdir: ../../.git/modules/sub\n").unwrap();
+    fs::write(src.join("libs/sub/a.txt"), "sub v1\n").unwrap();
+    fs::write(src.join("root.txt"), "root v1\n").unwrap();
+
+    let mut cfg = Config::new(&src, &dst);
+    cfg.debounce_ms = 100;
+    cfg.max_wait_ms = 400;
+    cfg.min_interval_ms = 20;
+
+    let commits = Arc::new(AtomicUsize::new(0));
+    let commits_cb = Arc::clone(&commits);
+
+    let mut watcher = Watcher::new(cfg).unwrap();
+    watcher.set_callbacks(Callbacks {
+        on_commit: Some(Arc::new(move |_| {
+            commits_cb.fetch_add(1, Ordering::SeqCst);
+        })),
+        on_error: None,
+    });
+    let control = watcher.control();
+    let handle = thread::spawn(move || watcher.run_blocking().unwrap());
+
+    // Initial commit captures root.txt only.
+    wait_for_commits(&commits, 1, Duration::from_secs(5));
+    assert!(dst.join("root.txt").exists());
+    assert!(!dst.join("libs/sub").exists());
+
+    // Edits inside the submodule must not be mirrored or trigger commits.
+    fs::write(src.join("libs/sub/a.txt"), "sub v2\n").unwrap();
+    fs::write(src.join("libs/sub/b.txt"), "sub new\n").unwrap();
+    thread::sleep(Duration::from_millis(300));
+    assert_eq!(commits.load(Ordering::SeqCst), 1);
+    assert!(!dst.join("libs/sub").exists());
+
+    // Create a normal directory, let it sync, then initialize a `.git` marker inside it.
+    fs::create_dir_all(src.join("dynamic_sub")).unwrap();
+    fs::write(src.join("dynamic_sub/file.txt"), "hello\n").unwrap();
+    wait_for_commits(&commits, 2, Duration::from_secs(5));
+    assert!(dst.join("dynamic_sub/file.txt").exists());
+
+    fs::create_dir_all(src.join("dynamic_sub/.git")).unwrap();
+    wait_for_commits(&commits, 3, Duration::from_secs(5));
+    assert!(
+        !dst.join("dynamic_sub").exists(),
+        "directory that becomes a nested git repo should be pruned from mirror"
+    );
+
+    control.request_stop();
+    handle.join().unwrap();
+}
