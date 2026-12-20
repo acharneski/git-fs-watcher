@@ -5,12 +5,14 @@
 `git-fs-watcher` is a Linux daemon, CLI, and C-linkable Rust library that continuously backs up a source directory tree into a separate Git repository with minimal disk overhead and zero user intervention.
 
 ### Core Mechanism
+
 1. **Hardlink Mirroring**: Replicate the directory structure of a `source` tree into a `mirror` tree and hardlink regular files (`link(2)`). Both trees share the same inodes (zero extra working-tree storage), while the mirror owns an independent `.git` repository.
 2. **Event-Driven Watching**: Monitor the `source` tree via Linux `inotify` (recursively managed) and incrementally sync file/directory creates, modifications, renames, attribute changes, and deletions into the mirror.
 3. **Batched Auto-Commits**: Coalesce rapid filesystem activity using configurable collection timing (`debounce` + `max_wait`), then commit the resulting snapshot to the mirror's Git repository.
 4. **C-Linkable Architecture**: Expose the core engine as a C-ABI shared/static library (`libgit_fs_watcher.so` / `.a` + generated C header) alongside a native Linux CLI binary.
 
 ### Non-Goals
+
 - Bi-directional sync (the mirror is a one-way backup target; editing files in-place inside the mirror is unsupported because hardlinked inodes are shared).
 - Cross-platform support in v1 (Linux-only; relies on `inotify` and POSIX hardlinks).
 - Real-time distributed replication or remote pushing (optional future hook/extension).
@@ -99,7 +101,7 @@ Because Linux `inotify` is non-recursive, the watcher maintains its own director
   - `IN_DELETE_SELF`, `IN_MOVE_SELF`
   - `IN_ONLYDIR` when attaching watches to directories
 - **Race-Free New Directories**:
-  - On `IN_CREATE | IN_ISDIR` or `IN_MOVED_TO | IN_ISDIR`: attach the `inotify` watch *first*, then recursively scan the new directory to catch files created between `mkdir` and `inotify_add_watch`, syncing all discovered entries to the mirror.
+  - On `IN_CREATE | IN_ISDIR` or `IN_MOVED_TO | IN_ISDIR`: attach the `inotify` watch _first_, then recursively scan the new directory to catch files created between `mkdir` and `inotify_add_watch`, syncing all discovered entries to the mirror.
 - **Move / Rename Tracking**:
   - Pair `IN_MOVED_FROM` and `IN_MOVED_TO` events by `cookie` (with a short expiration window).
   - Internal directory move: update all descendant `wd -> PathBuf` entries and mirror the rename.
@@ -209,6 +211,7 @@ const char *gfw_version(void);
 ```
 
 ### FFI Safety Guarantees
+
 - Every `extern "C"` function wraps its body in `std::panic::catch_unwind` so Rust panics never unwind across the C ABI.
 - All null pointers and invalid UTF-8 strings are validated and return `GFW_ERR_INVALID_ARG`.
 - Thread-local last-error string stored safely without caller-managed frees; any heap-allocated strings returned by future APIs will pair with `gfw_string_free`.
@@ -223,6 +226,7 @@ A single, synchronous binary watching one `(source, mirror)` pair per invocation
 Configuration via CLI flags and/or optional TOML config file (`--config <FILE>`).
 
 ### Subcommands
+
 - `git-fs-watcher monitor --source <DIR> --mirror <DIR> [--debounce 5s] [--max-wait 60s] [--max-file-size 5M] [--exclude <GLOB>...] [--config <FILE>]`
   - Runs synchronously in the foreground: performs initial sync + commit, then monitors `inotify` events and auto-commits until interrupted (`SIGINT`/`SIGTERM`).
 - `git-fs-watcher sync --source <DIR> --mirror <DIR> [--max-file-size 5M] [--exclude <GLOB>...] [--config <FILE>]`
@@ -231,6 +235,7 @@ Configuration via CLI flags and/or optional TOML config file (`--config <FILE>`)
   - Reports lock/running state, latest commit hash/timestamp, tracked file count, and `.git` disk usage.
 
 ### Logging
+
 - Structured logging via `tracing` (`--log-level`, `RUST_LOG`).
 
 ---
@@ -238,34 +243,40 @@ Configuration via CLI flags and/or optional TOML config file (`--config <FILE>`)
 ## 6. Phased Implementation Roadmap
 
 ### Phase 1: Workspace & Hardlink Mirror Engine
+
 - Initialize Cargo workspace (`core`, `ffi`, `cli`).
 - Implement `Config` validation (path canonicalization, nesting check, `st_dev` check) and `Filter` (ignore globs, `.git` exclusion, max file size).
 - Implement `mirror.rs`: single-entry sync (regular file hardlink, inode mismatch re-link, symlink, dir, delete) and `full_sync` reconciliation.
 - Unit + integration tests verifying inode sharing, atomic rename-replace handling, deletions, and `EXDEV` rejection.
 
 ### Phase 2: Git Auto-Commit Engine
+
 - Define `GitBackend` trait and implement `libgit2` backend (`git2` crate).
 - Handle repo init, incremental index staging, no-op diff detection, structured commit messages, and mirror `.git/info/exclude` setup.
 - Implement `flock`-based `MirrorLock`.
 - Integration tests verifying commit history, executable-bit tracking, and empty-commit suppression.
 
 ### Phase 3: Linux `inotify` Watcher & Batch Scheduler
+
 - Implement `watcher.rs` using `inotify` + `poll`/`epoll` + `eventfd`.
 - Handle recursive watch registration, race-free subdir creation, move-cookie pairing, and `IN_Q_OVERFLOW` -> `full_sync` recovery.
 - Implement `scheduler.rs` (`debounce_ms`, `max_wait_ms`, `min_interval_ms`) with a mocked clock for deterministic unit tests.
 - Wire `daemon.rs` orchestrating watcher -> mirror -> scheduler -> git.
 
 ### Phase 4: Linux CLI (`monitor` Mode & Signals)
+
 - Build `git-fs-watcher-cli` with `clap` (`monitor`, `sync`, `status`), TOML config loading, and `tracing` logs.
 - Wire Unix signal handling (`SIGTERM`/`SIGINT` graceful flush & exit, `SIGUSR1` immediate flush).
 - End-to-end CLI tests simulating burst edits, sustained writes, large-file exclusion, and graceful shutdown.
 
 ### Phase 5: C-Linkable FFI & Packaging
+
 - Implement `git-fs-watcher-ffi` (`cdylib` + `staticlib`), `cbindgen` header generation, and `git-fs-watcher.pc`.
 - Write `examples/c_host.c` exercising create -> callbacks -> start -> filesystem edits -> flush -> stop -> destroy.
 - Add automated C compilation + link test (both dynamic `.so` and static `.a`) and memory/leak verification.
 
 ### Phase 6: Hardening & Storage Maintenance
+
 - Add periodic `git gc` / packfile maintenance policy.
 - Stress-test high-churn workloads (e.g., `IN_Q_OVERFLOW` recovery, rapid directory renames, large file skips, watch limit errors).
 - Document usage, C embedding guide, and restore workflows in `README.md`.

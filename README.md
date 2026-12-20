@@ -28,6 +28,7 @@ source <(curl -fsSL https://raw.githubusercontent.com/acharneski/git-fs-watcher/
 ```
 
 Installer options and environment variables:
+
 - Pin a version: `curl -fsSL https://raw.githubusercontent.com/acharneski/git-fs-watcher/main/install.sh | sh -s -- --version v0.1.0` (or `GIT_FS_WATCHER_VERSION=v0.1.0`)
 - Custom install directory: `--install-dir /usr/local/bin` (or `GIT_FS_WATCHER_INSTALL_DIR`)
 - Non-interactive `PATH` update: `--modify-path` or `--no-modify-path` (or `GIT_FS_WATCHER_MODIFY_PATH=1|0`)
@@ -40,6 +41,7 @@ cargo build --release --workspace
 ```
 
 Artifacts produced:
+
 - CLI binary: `target/release/git-fs-watcher`
 - Git subcommand wrapper: `target/release/git-watch`
 - C shared library: `target/release/libgit_fs_watcher.so`
@@ -102,6 +104,7 @@ git-fs-watcher monitor \
 ```
 
 Signals:
+
 - `SIGINT` / `SIGTERM`: flush pending changes (unless `--no-flush-on-stop`) and exit cleanly.
 - `SIGUSR1`: immediately flush and commit any pending changes.
 

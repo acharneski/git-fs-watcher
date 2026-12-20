@@ -65,11 +65,7 @@
         "badge": "Episode 3",
         "title": "The git watch Subcommand",
         "subtitle": "Manage background filesystem watchers directly from Git with automatic branch snapshots.",
-        "commands": [
-          "git watch auto-snapshot",
-          "git watch --list",
-          "git watch --off"
-        ],
+        "commands": ["git watch auto-snapshot", "git watch --list", "git watch --off"],
         "theme": "system"
       },
       "id": 1,

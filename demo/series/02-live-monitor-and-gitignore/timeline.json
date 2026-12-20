@@ -65,11 +65,7 @@
         "badge": "Episode 2",
         "title": "Live Monitor & .gitignore Hygiene",
         "subtitle": "Watch edits in real time via Linux inotify, batch commits, and automatically skip ignored files.",
-        "commands": [
-          "git-fs-watcher monitor",
-          "edit + .gitignore",
-          "git -C mirror log"
-        ],
+        "commands": ["git-fs-watcher monitor", "edit + .gitignore", "git -C mirror log"],
         "theme": "system"
       },
       "id": 1,

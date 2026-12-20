@@ -65,11 +65,7 @@
         "badge": "Episode 1",
         "title": "Install & One-Shot Hardlink Sync",
         "subtitle": "Verify git-fs-watcher and git-watch, sync a directory into a Git mirror, and confirm shared inodes.",
-        "commands": [
-          "git-fs-watcher --version",
-          "git-fs-watcher sync",
-          "git-fs-watcher status"
-        ],
+        "commands": ["git-fs-watcher --version", "git-fs-watcher sync", "git-fs-watcher status"],
         "theme": "system"
       },
       "id": 1,

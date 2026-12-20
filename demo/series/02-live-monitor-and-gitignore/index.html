@@ -1,66 +1,109 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" data-theme="dark" data-default-theme="dark">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Episode 2 — Live inotify Monitor &amp; .gitignore Hygiene</title>
-  <meta name="demo-duration" content="33.3s" />
-  <meta name="demo-tts-provider" content="elevenlabs" />
-  <meta name="demo-cue-count" content="3" />
-  <meta name="demo-timeline" content="timeline.json" />
-  <link rel="stylesheet" href="../../demo.css" />
-</head>
-<body>
-  <header class="site-header">
-    <div class="site-header-inner">
-      <div class="site-header-top">
-        <nav class="breadcrumbs"><a href="../../index.html">Suite Overview</a> / <a href="../index.html">Demo Series</a></nav>
-        
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Episode 2 — Live inotify Monitor &amp; .gitignore Hygiene</title>
+    <meta name="demo-duration" content="33.3s" />
+    <meta name="demo-tts-provider" content="elevenlabs" />
+    <meta name="demo-cue-count" content="3" />
+    <meta name="demo-timeline" content="timeline.json" />
+    <link rel="stylesheet" href="../../demo.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <div class="site-header-top">
+          <nav class="breadcrumbs">
+            <a href="../../index.html">Suite Overview</a> / <a href="../index.html">Demo Series</a>
+          </nav>
+        </div>
+        <h1>Episode 2 — Live inotify Monitor &amp; .gitignore Hygiene</h1>
+        <ul class="meta-list">
+          <li><strong>Generated:</strong> 2026-12-19T19:22:31.609Z</li>
+          <li><strong>Tests:</strong> 1/1 passed</li>
+          <li><strong>Screenshots:</strong> 3</li>
+          <li><strong>Timeline Metadata:</strong> <a href="timeline.json">timeline.json</a></li>
+          <li>
+            <strong>Video:</strong> <a href="video.mp4">video.mp4</a> (33.3s, 3 cues via
+            <code>elevenlabs</code>)
+          </li>
+          <li>
+            <strong>Subtitles:</strong> <a href="video.srt">SRT</a> / <a href="video.vtt">VTT</a>
+          </li>
+        </ul>
       </div>
-      <h1>Episode 2 — Live inotify Monitor &amp; .gitignore Hygiene</h1>
-      <ul class="meta-list">
-        <li><strong>Generated:</strong> 2026-12-19T19:22:31.609Z</li>
-        <li><strong>Tests:</strong> 1/1 passed</li>
-        <li><strong>Screenshots:</strong> 3</li>
-        <li><strong>Timeline Metadata:</strong> <a href="timeline.json">timeline.json</a></li>
-        <li><strong>Video:</strong> <a href="video.mp4">video.mp4</a> (33.3s, 3 cues via <code>elevenlabs</code>)</li>
-        <li><strong>Subtitles:</strong> <a href="video.srt">SRT</a> / <a href="video.vtt">VTT</a></li>
-      </ul>
-    </div>
-  </header>
-  <main>
-    <section class="video-section">
-      <h2>Narrated Video</h2>
-      <video class="video-player" controls preload="metadata" src="video.mp4">
-        <track kind="subtitles" srclang="en" label="English" src="video.vtt" />
-      </video>
-      <p class="video-links">Download: <a href="video.mp4">video.mp4</a> · Subtitles: <a href="video.srt">video.srt</a> / <a href="video.vtt">video.vtt</a></p>
-    </section>
-    <section class="report-section">
-      <h2>1. Episode 2: Live filesystem monitoring, batched commits, and gitignore filtering <span class="status-badge passed">PASS (33.1s)</span></h2>
+    </header>
+    <main>
+      <section class="video-section">
+        <h2>Narrated Video</h2>
+        <video class="video-player" controls preload="metadata" src="video.mp4">
+          <track kind="subtitles" srclang="en" label="English" src="video.vtt" />
+        </video>
+        <p class="video-links">
+          Download: <a href="video.mp4">video.mp4</a> · Subtitles:
+          <a href="video.srt">video.srt</a> / <a href="video.vtt">video.vtt</a>
+        </p>
+      </section>
+      <section class="report-section">
+        <h2>
+          1. Episode 2: Live filesystem monitoring, batched commits, and gitignore filtering
+          <span class="status-badge passed">PASS (33.1s)</span>
+        </h2>
         <div class="command-block">
-          <div class="command-label">Executed command: <code>git-fs-watcher monitor --source ./project --mirror ./mirror --debounce 300ms --max-wait 1s &amp;</code></div>
+          <div class="command-label">
+            Executed command:
+            <code
+              >git-fs-watcher monitor --source ./project --mirror ./mirror --debounce 300ms
+              --max-wait 1s &amp;</code
+            >
+          </div>
         </div>
         <figure class="screenshot-card">
           <figcaption>Background inotify monitor running.</figcaption>
-          <img src="screenshots/01-monitor-started.webp" alt="Background inotify monitor running." loading="lazy" />
+          <img
+            src="screenshots/01-monitor-started.webp"
+            alt="Background inotify monitor running."
+            loading="lazy"
+          />
         </figure>
         <div class="command-block">
-          <div class="command-label">Executed command: <code>echo '// telemetry enabled' &gt;&gt; project/src/main.rs &amp;&amp; echo 'scratch' &gt; project/debug.tmp</code></div>
+          <div class="command-label">
+            Executed command:
+            <code
+              >echo '// telemetry enabled' &gt;&gt; project/src/main.rs &amp;&amp; echo 'scratch'
+              &gt; project/debug.tmp</code
+            >
+          </div>
         </div>
         <figure class="screenshot-card">
           <figcaption>Tracked edit mirrored while debug.tmp is excluded by .gitignore.</figcaption>
-          <img src="screenshots/02-gitignore-filtering.webp" alt="Tracked edit mirrored while debug.tmp is excluded by .gitignore." loading="lazy" />
+          <img
+            src="screenshots/02-gitignore-filtering.webp"
+            alt="Tracked edit mirrored while debug.tmp is excluded by .gitignore."
+            loading="lazy"
+          />
         </figure>
         <div class="command-block">
-          <div class="command-label">Executed command: <code>kill -TERM $WPID &amp;&amp; git -C mirror log --oneline --stat -n 3</code></div>
+          <div class="command-label">
+            Executed command:
+            <code>kill -TERM $WPID &amp;&amp; git -C mirror log --oneline --stat -n 3</code>
+          </div>
         </div>
         <figure class="screenshot-card">
-          <figcaption>Auto-committed snapshot history in the independent mirror repository.</figcaption>
-          <img src="screenshots/03-mirror-history.webp" alt="Auto-committed snapshot history in the independent mirror repository." loading="lazy" />
+          <figcaption>
+            Auto-committed snapshot history in the independent mirror repository.
+          </figcaption>
+          <img
+            src="screenshots/03-mirror-history.webp"
+            alt="Auto-committed snapshot history in the independent mirror repository."
+            loading="lazy"
+          />
         </figure>
-    </section>
-  </main>
-  <footer class="site-footer">Generated by <code>git-fs-watcher</code> Playwright demo suite.</footer>
-</body>
+      </section>
+    </main>
+    <footer class="site-footer">
+      Generated by <code>git-fs-watcher</code> Playwright demo suite.
+    </footer>
+  </body>
 </html>
