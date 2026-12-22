@@ -340,14 +340,7 @@ impl RecursiveWatcher {
             let raw_events: Vec<(WatchDescriptor, EventMask, u32, Option<std::ffi::OsString>)> = {
                 match self.inotify.read_events(&mut self.event_buf) {
                     Ok(iter) => iter
-                        .map(|ev| {
-                            (
-                                ev.wd,
-                                ev.mask,
-                                ev.cookie,
-                                ev.name.map(|n| n.to_os_string()),
-                            )
-                        })
+                        .map(|ev| (ev.wd, ev.mask, ev.cookie, ev.name.map(|n| n.to_os_string())))
                         .collect(),
                     Err(e) if e.kind() == ErrorKind::WouldBlock => break,
                     Err(e) => return Err(Error::io_plain(e)),
@@ -528,8 +521,7 @@ impl RecursiveWatcher {
                         self.remove_watches_under(&child_rel);
                     }
                     out.push(FsEvent::RemovePath(child_rel));
-                } else if mask.contains(EventMask::CLOSE_WRITE)
-                    || mask.contains(EventMask::ATTRIB)
+                } else if mask.contains(EventMask::CLOSE_WRITE) || mask.contains(EventMask::ATTRIB)
                 {
                     if !is_dir {
                         out.push(FsEvent::SyncPath(child_rel));

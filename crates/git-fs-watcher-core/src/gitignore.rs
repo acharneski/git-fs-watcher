@@ -212,7 +212,9 @@ impl GitignoreTree {
 
         for scope in &self.ancestor_scopes {
             let rel_to_ancestor = scope.source_prefix.join(entry_rel);
-            scope.file.apply(&rel_to_ancestor, entry_is_dir, &mut ignored);
+            scope
+                .file
+                .apply(&rel_to_ancestor, entry_is_dir, &mut ignored);
         }
 
         if let Some(ref excl) = self.root_exclude {
@@ -575,7 +577,11 @@ braces{1,2}.txt
         fs::create_dir_all(repo_root.join(".git/info")).unwrap();
         fs::create_dir_all(&sub_root).unwrap();
 
-        fs::write(repo_root.join(".gitignore"), "dist/\npackages/app/generated.rs\n").unwrap();
+        fs::write(
+            repo_root.join(".gitignore"),
+            "dist/\npackages/app/generated.rs\n",
+        )
+        .unwrap();
 
         let tree = GitignoreTree::load(sub_root);
         assert!(tree.is_ignored(Path::new("dist"), true));

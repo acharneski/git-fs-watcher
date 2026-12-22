@@ -117,8 +117,8 @@ struct MonitorArgs {
 fn main() -> ExitCode {
     let cli = Cli::parse();
 
-    let env_filter = EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| EnvFilter::new(&cli.log_level));
+    let env_filter =
+        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(&cli.log_level));
     let use_ansi = io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none();
     tracing_subscriber::fmt()
         .with_env_filter(env_filter)
@@ -163,8 +163,8 @@ fn run_monitor(args: MonitorArgs) -> Result<(), String> {
     let mut watcher = Watcher::new(config).map_err(|e| e.to_string())?;
     let control = watcher.control();
 
-    let mut signals =
-        Signals::new([SIGINT, SIGTERM, SIGUSR1]).map_err(|e| format!("signal setup failed: {e}"))?;
+    let mut signals = Signals::new([SIGINT, SIGTERM, SIGUSR1])
+        .map_err(|e| format!("signal setup failed: {e}"))?;
     let signals_handle = signals.handle();
     let sig_thread = thread::spawn(move || {
         for sig in signals.forever() {

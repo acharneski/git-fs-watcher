@@ -90,14 +90,10 @@ impl Config {
         match (&self.push_remote, &self.push_branch) {
             (Some(remote), Some(branch)) => {
                 if remote.trim().is_empty() {
-                    return Err(Error::InvalidConfig(
-                        "push_remote must not be empty".into(),
-                    ));
+                    return Err(Error::InvalidConfig("push_remote must not be empty".into()));
                 }
                 if branch.trim().is_empty() {
-                    return Err(Error::InvalidConfig(
-                        "push_branch must not be empty".into(),
-                    ));
+                    return Err(Error::InvalidConfig("push_branch must not be empty".into()));
                 }
             }
             (Some(_), None) => {
@@ -113,8 +109,8 @@ impl Config {
             (None, None) => {}
         }
 
-        let src_meta = fs::metadata(&self.source_dir)
-            .map_err(|e| Error::io(&self.source_dir, e))?;
+        let src_meta =
+            fs::metadata(&self.source_dir).map_err(|e| Error::io(&self.source_dir, e))?;
         if !src_meta.is_dir() {
             return Err(Error::InvalidConfig(format!(
                 "source_dir is not a directory: {}",
@@ -123,11 +119,10 @@ impl Config {
         }
 
         if !self.mirror_dir.exists() {
-            fs::create_dir_all(&self.mirror_dir)
-                .map_err(|e| Error::io(&self.mirror_dir, e))?;
+            fs::create_dir_all(&self.mirror_dir).map_err(|e| Error::io(&self.mirror_dir, e))?;
         }
-        let dst_meta = fs::metadata(&self.mirror_dir)
-            .map_err(|e| Error::io(&self.mirror_dir, e))?;
+        let dst_meta =
+            fs::metadata(&self.mirror_dir).map_err(|e| Error::io(&self.mirror_dir, e))?;
         if !dst_meta.is_dir() {
             return Err(Error::InvalidConfig(format!(
                 "mirror_dir is not a directory: {}",
@@ -135,10 +130,10 @@ impl Config {
             )));
         }
 
-        let canon_src = fs::canonicalize(&self.source_dir)
-            .map_err(|e| Error::io(&self.source_dir, e))?;
-        let canon_dst = fs::canonicalize(&self.mirror_dir)
-            .map_err(|e| Error::io(&self.mirror_dir, e))?;
+        let canon_src =
+            fs::canonicalize(&self.source_dir).map_err(|e| Error::io(&self.source_dir, e))?;
+        let canon_dst =
+            fs::canonicalize(&self.mirror_dir).map_err(|e| Error::io(&self.mirror_dir, e))?;
 
         if canon_src == canon_dst
             || canon_dst.starts_with(&canon_src)

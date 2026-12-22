@@ -101,12 +101,10 @@ impl GitBackend for Libgit2Backend {
         let tree = self.repo.find_tree(tree_oid)?;
 
         let parent_commit = match self.repo.head() {
-            Ok(head_ref) => match head_ref.peel_to_commit() {
-                Ok(c) => Some(c),
-                Err(_) => None,
-            },
-            Err(e) if e.code() == git2::ErrorCode::UnbornBranch
-                || e.code() == git2::ErrorCode::NotFound =>
+            Ok(head_ref) => head_ref.peel_to_commit().ok(),
+            Err(e)
+                if e.code() == git2::ErrorCode::UnbornBranch
+                    || e.code() == git2::ErrorCode::NotFound =>
             {
                 None
             }
@@ -201,11 +199,7 @@ impl GitBackend for Libgit2Backend {
             .output()
         {
             Ok(output) if output.status.success() => {
-                info!(
-                    remote = remote,
-                    branch = branch,
-                    "pushed mirror commits"
-                );
+                info!(remote = remote, branch = branch, "pushed mirror commits");
             }
             Ok(output) => {
                 let stderr = String::from_utf8_lossy(&output.stderr);
@@ -291,25 +285,39 @@ mod tests {
         // Empty repo produces no commit.
         let mut empty = ChangeBatch::default();
         empty.full_reconcile = true;
-        assert!(git.stage_and_commit(&empty, "test", "t@local").unwrap().is_none());
+        assert!(git
+            .stage_and_commit(&empty, "test", "t@local")
+            .unwrap()
+            .is_none());
 
         // Add file -> commit created.
         fs::write(mirror.join("script.sh"), "#!/bin/sh\necho hi\n").unwrap();
         let mut b1 = ChangeBatch::default();
         b1.added.insert(PathBuf::from("script.sh"));
-        let c1 = git.stage_and_commit(&b1, "test", "t@local").unwrap().unwrap();
+        let c1 = git
+            .stage_and_commit(&b1, "test", "t@local")
+            .unwrap()
+            .unwrap();
         assert_eq!(c1.files_changed, 1);
 
         // Identical re-stage -> suppressed.
         let mut b2 = ChangeBatch::default();
         b2.modified.insert(PathBuf::from("script.sh"));
-        assert!(git.stage_and_commit(&b2, "test", "t@local").unwrap().is_none());
+        assert!(git
+            .stage_and_commit(&b2, "test", "t@local")
+            .unwrap()
+            .is_none());
 
         // chmod +x -> new commit.
-        let mut perms = fs::metadata(mirror.join("script.sh")).unwrap().permissions();
+        let mut perms = fs::metadata(mirror.join("script.sh"))
+            .unwrap()
+            .permissions();
         perms.set_mode(0o755);
         fs::set_permissions(mirror.join("script.sh"), perms).unwrap();
-        let c2 = git.stage_and_commit(&b2, "test", "t@local").unwrap().unwrap();
+        let c2 = git
+            .stage_and_commit(&b2, "test", "t@local")
+            .unwrap()
+            .unwrap();
         assert_ne!(c1.oid, c2.oid);
         assert_eq!(c2.files_changed, 1);
     }

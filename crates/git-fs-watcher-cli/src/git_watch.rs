@@ -150,16 +150,14 @@ fn run(cli: Cli) -> Result<(), String> {
     match cli.args.len() {
         1 => cmd_start(&watchers_root, None, &cli.args[0], &cli),
         2 => cmd_start(&watchers_root, Some(&cli.args[0]), &cli.args[1], &cli),
-        _ => Err(
-            "usage:\n  \
+        _ => Err("usage:\n  \
              git watch <branch_fs_watch>\n  \
              git watch <remote> <branch_fs_watch>\n  \
              git watch --list\n  \
              git watch --remote\n  \
              git watch --off\n  \
              git watch --off --remote [remote]"
-                .into(),
-        ),
+            .into()),
     }
 }
 
@@ -202,10 +200,7 @@ fn cmd_start(
                     );
                 }
                 Err(err) => {
-                    eprintln!(
-                        "warning: skipping submodule {}: {err}",
-                        sub_root.display()
-                    );
+                    eprintln!("warning: skipping submodule {}: {err}", sub_root.display());
                 }
             }
         }
@@ -272,7 +267,13 @@ fn start_watcher_for_repo(
         )
     })?;
 
-    seed_mirror_repo(repo_root, &mirror_dir, &push_target, watch_branch, is_remote)?;
+    seed_mirror_repo(
+        repo_root,
+        &mirror_dir,
+        &push_target,
+        watch_branch,
+        is_remote,
+    )?;
 
     let watcher_bin = find_watcher_binary()?;
 
@@ -332,12 +333,9 @@ fn start_watcher_for_repo(
         .stderr(Stdio::from(log_err))
         .process_group(0);
 
-    let mut child = cmd.spawn().map_err(|e| {
-        format!(
-            "failed to launch `nohup {}`: {e}",
-            watcher_bin.display()
-        )
-    })?;
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("failed to launch `nohup {}`: {e}", watcher_bin.display()))?;
 
     let pid = child.id();
 
@@ -378,8 +376,8 @@ fn start_watcher_for_repo(
 
     fs::write(&pid_file, format!("{pid}\n"))
         .map_err(|e| format!("failed to write pidfile {}: {e}", pid_file.display()))?;
-    let toml_str =
-        toml::to_string_pretty(&record).map_err(|e| format!("failed to serialize metadata: {e}"))?;
+    let toml_str = toml::to_string_pretty(&record)
+        .map_err(|e| format!("failed to serialize metadata: {e}"))?;
     fs::write(&meta_file, toml_str)
         .map_err(|e| format!("failed to write metadata {}: {e}", meta_file.display()))?;
 
@@ -424,8 +422,8 @@ fn cmd_list(watchers_root: &Path, include_remotes: bool) -> Result<(), String> {
     }
 
     println!(
-        "{:<8} {:<16} {:<20} {:<20} {}",
-        "PID", "TARGET", "BRANCH", "WATCH_BRANCH", "REPO"
+        "{:<8} {:<16} {:<20} {:<20} REPO",
+        "PID", "TARGET", "BRANCH", "WATCH_BRANCH"
     );
     for w in visible {
         let scope = match &w.record.remote_name {

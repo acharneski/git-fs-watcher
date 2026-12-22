@@ -158,7 +158,11 @@ fn burst_coalesces_and_shutdown_flushes_pending() {
     control.request_stop();
     handle.join().unwrap();
 
-    assert_eq!(commit_count(&dst), 1, "all 25 burst files should coalesce into 1 commit");
+    assert_eq!(
+        commit_count(&dst),
+        1,
+        "all 25 burst files should coalesce into 1 commit"
+    );
     for i in 0..25 {
         assert!(dst.join(format!("f_{i}.txt")).exists());
     }
@@ -185,7 +189,11 @@ fn sync_once_respects_gitignore_and_nested_rules() {
     fs::create_dir_all(src.join("sub")).unwrap();
     fs::create_dir_all(src.join(".git/info")).unwrap();
 
-    fs::write(src.join(".gitignore"), "*.log\nnode_modules/\n/root_only.tmp\n").unwrap();
+    fs::write(
+        src.join(".gitignore"),
+        "*.log\nnode_modules/\n/root_only.tmp\n",
+    )
+    .unwrap();
     fs::write(src.join(".git/info/exclude"), "*.local\n").unwrap();
     fs::write(src.join("sub/.gitignore"), "!keep.log\nsecret.txt\n").unwrap();
 
@@ -256,15 +264,24 @@ fn monitor_respects_gitignore_and_reloads_on_live_edit() {
 
     // Watcher should reload .gitignore, prune build/, and sync ignored.log.
     wait_for_commits(&commits, 2, Duration::from_secs(5));
-    assert!(!dst.join("build").exists(), "build/ should be pruned after adding to .gitignore");
-    assert!(dst.join("ignored.log").exists(), "ignored.log should appear after removing *.log from .gitignore");
+    assert!(
+        !dst.join("build").exists(),
+        "build/ should be pruned after adding to .gitignore"
+    );
+    assert!(
+        dst.join("ignored.log").exists(),
+        "ignored.log should appear after removing *.log from .gitignore"
+    );
 
     // New files under newly ignored build/ should not be synced.
     fs::write(src.join("build/new.txt"), "still ignored\n").unwrap();
     fs::write(src.join("kept.txt"), "updated\n").unwrap();
     wait_for_commits(&commits, 3, Duration::from_secs(5));
     assert!(!dst.join("build/new.txt").exists());
-    assert_eq!(fs::read_to_string(dst.join("kept.txt")).unwrap(), "updated\n");
+    assert_eq!(
+        fs::read_to_string(dst.join("kept.txt")).unwrap(),
+        "updated\n"
+    );
 
     control.request_stop();
     handle.join().unwrap();
@@ -304,20 +321,34 @@ fn sync_once_does_not_recurse_into_submodules_or_nested_repos() {
 
     assert!(dst.join("root.txt").exists());
     assert!(dst.join(".gitmodules").exists());
-    assert!(!dst.join("libs/sub").exists(), "initialized submodule must not be mirrored");
-    assert!(!dst.join("libs/uninit").exists(), "uninitialized submodule must not be mirrored");
-    assert!(!dst.join("vendor/nested").exists(), "nested git repo must not be mirrored");
+    assert!(
+        !dst.join("libs/sub").exists(),
+        "initialized submodule must not be mirrored"
+    );
+    assert!(
+        !dst.join("libs/uninit").exists(),
+        "uninitialized submodule must not be mirrored"
+    );
+    assert!(
+        !dst.join("vendor/nested").exists(),
+        "nested git repo must not be mirrored"
+    );
 
     // Watching a submodule directly (where source_root/.git is a gitfile) MUST still work
     // for the submodule's own files while skipping any nested submodule inside it.
     let sub_dst = tmp.path().join("sub_dst");
     fs::create_dir_all(src.join("libs/sub/inner_sub")).unwrap();
-    fs::write(src.join("libs/sub/inner_sub/.git"), "gitdir: ../../../.git/modules/inner\n")
-        .unwrap();
+    fs::write(
+        src.join("libs/sub/inner_sub/.git"),
+        "gitdir: ../../../.git/modules/inner\n",
+    )
+    .unwrap();
     fs::write(src.join("libs/sub/inner_sub/inner.txt"), "inner\n").unwrap();
 
     let sub_cfg = Config::new(src.join("libs/sub"), &sub_dst);
-    Watcher::sync_once(sub_cfg).unwrap().expect("expected submodule commit");
+    Watcher::sync_once(sub_cfg)
+        .unwrap()
+        .expect("expected submodule commit");
     assert!(sub_dst.join("sub.txt").exists());
     assert!(sub_dst.join("deep/a.txt").exists());
     assert!(
@@ -332,7 +363,11 @@ fn monitor_ignores_submodule_edits_and_prunes_dynamic_nested_repo() {
     let src = tmp.path().join("src");
     let dst = tmp.path().join("dst");
     fs::create_dir_all(src.join("libs/sub")).unwrap();
-    fs::write(src.join("libs/sub/.git"), "gitdir: ../../.git/modules/sub\n").unwrap();
+    fs::write(
+        src.join("libs/sub/.git"),
+        "gitdir: ../../.git/modules/sub\n",
+    )
+    .unwrap();
     fs::write(src.join("libs/sub/a.txt"), "sub v1\n").unwrap();
     fs::write(src.join("root.txt"), "root v1\n").unwrap();
 

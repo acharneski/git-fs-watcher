@@ -8,7 +8,9 @@ pub enum Error {
     #[error("invalid configuration: {0}")]
     InvalidConfig(String),
 
-    #[error("source ({source_dir}) and mirror ({mirror_dir}) are on different filesystems (EXDEV)")]
+    #[error(
+        "source ({source_dir}) and mirror ({mirror_dir}) are on different filesystems (EXDEV)"
+    )]
     CrossDevice {
         source_dir: PathBuf,
         mirror_dir: PathBuf,

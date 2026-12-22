@@ -172,7 +172,10 @@ fn local_and_remote_watch_list_and_off_lifecycle() {
     let list_local = run_git_watch(&repo_dir, &watchers_dir, &["--list"]);
     assert!(list_local.status.success());
     let list_local_out = String::from_utf8_lossy(&list_local.stdout);
-    assert!(list_local_out.contains("main-watch"), "stdout: {list_local_out}");
+    assert!(
+        list_local_out.contains("main-watch"),
+        "stdout: {list_local_out}"
+    );
     assert!(
         !list_local_out.contains("remote-watch"),
         "stdout: {list_local_out}"
@@ -182,7 +185,10 @@ fn local_and_remote_watch_list_and_off_lifecycle() {
     let list_all = run_git_watch(&repo_dir, &watchers_dir, &["--remote"]);
     assert!(list_all.status.success());
     let list_all_out = String::from_utf8_lossy(&list_all.stdout);
-    assert!(list_all_out.contains("main-watch"), "stdout: {list_all_out}");
+    assert!(
+        list_all_out.contains("main-watch"),
+        "stdout: {list_all_out}"
+    );
     assert!(
         list_all_out.contains("remote-watch"),
         "stdout: {list_all_out}"
@@ -263,12 +269,26 @@ fn resumes_existing_watch_branch_and_cleans_stale_pid() {
     let s1 = run_git_watch(
         &repo_dir,
         &watchers_dir,
-        &["--debounce", "100ms", "--max-wait", "400ms", "--min-interval", "50ms", "auto-snap"],
+        &[
+            "--debounce",
+            "100ms",
+            "--max-wait",
+            "400ms",
+            "--min-interval",
+            "50ms",
+            "auto-snap",
+        ],
     );
     assert!(s1.status.success());
 
     fs::write(repo_dir.join("a.txt"), "v1\n").unwrap();
-    wait_for_branch_file(&repo_dir, "auto-snap", "a.txt", "v1\n", Duration::from_secs(5));
+    wait_for_branch_file(
+        &repo_dir,
+        "auto-snap",
+        "a.txt",
+        "v1\n",
+        Duration::from_secs(5),
+    );
 
     let off1 = run_git_watch(&repo_dir, &watchers_dir, &["--off"]);
     assert!(off1.status.success());
@@ -286,13 +306,24 @@ fn resumes_existing_watch_branch_and_cleans_stale_pid() {
     let list_res = run_git_watch(&repo_dir, &watchers_dir, &["--remote"]);
     assert!(list_res.status.success());
     assert!(String::from_utf8_lossy(&list_res.stdout).contains("No active watchers"));
-    assert!(!stale_dir.join("watcher.pid").exists(), "stale pidfile should be removed");
+    assert!(
+        !stale_dir.join("watcher.pid").exists(),
+        "stale pidfile should be removed"
+    );
 
     // Second session: resume watching same branch, verify fast-forward push works.
     let s2 = run_git_watch(
         &repo_dir,
         &watchers_dir,
-        &["--debounce", "100ms", "--max-wait", "400ms", "--min-interval", "50ms", "auto-snap"],
+        &[
+            "--debounce",
+            "100ms",
+            "--max-wait",
+            "400ms",
+            "--min-interval",
+            "50ms",
+            "auto-snap",
+        ],
     );
     assert!(
         s2.status.success(),
@@ -301,7 +332,13 @@ fn resumes_existing_watch_branch_and_cleans_stale_pid() {
     );
 
     fs::write(repo_dir.join("a.txt"), "v2\n").unwrap();
-    wait_for_branch_file(&repo_dir, "auto-snap", "a.txt", "v2\n", Duration::from_secs(5));
+    wait_for_branch_file(
+        &repo_dir,
+        "auto-snap",
+        "a.txt",
+        "v2\n",
+        Duration::from_secs(5),
+    );
 
     let off2 = run_git_watch(&repo_dir, &watchers_dir, &["--off"]);
     assert!(off2.status.success());

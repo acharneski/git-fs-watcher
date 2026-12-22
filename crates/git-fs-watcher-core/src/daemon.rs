@@ -56,7 +56,8 @@ impl Watcher {
             config.respect_gitignore,
         )?;
         let _lock = MirrorLock::acquire(&config.mirror_dir)?;
-        let mirror = MirrorEngine::new(config.source_dir.clone(), config.mirror_dir.clone(), filter);
+        let mirror =
+            MirrorEngine::new(config.source_dir.clone(), config.mirror_dir.clone(), filter);
         let mut git = Libgit2Backend::open_or_init(&config.mirror_dir)?;
 
         let report = mirror.full_sync()?;

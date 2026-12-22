@@ -354,7 +354,11 @@ mod tests {
         .unwrap();
 
         fs::create_dir_all(root.join("libs/sub")).unwrap();
-        fs::write(root.join("libs/sub/.git"), "gitdir: ../../.git/modules/sub\n").unwrap();
+        fs::write(
+            root.join("libs/sub/.git"),
+            "gitdir: ../../.git/modules/sub\n",
+        )
+        .unwrap();
         fs::create_dir_all(root.join("libs/uninit")).unwrap();
         fs::create_dir_all(root.join("vendor/nested/.git")).unwrap();
 

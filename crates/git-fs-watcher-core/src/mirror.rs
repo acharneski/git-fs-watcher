@@ -71,7 +71,10 @@ impl MirrorEngine {
             Ok(m) => m,
             Err(e) if e.kind() == ErrorKind::NotFound => {
                 let removed = self.remove_path(rel)?;
-                return Ok(removed.into_iter().map(|p| (p, ChangeKind::Deleted)).collect());
+                return Ok(removed
+                    .into_iter()
+                    .map(|p| (p, ChangeKind::Deleted))
+                    .collect());
             }
             Err(e) => return Err(Error::io(&src, e)),
         };
@@ -82,7 +85,10 @@ impl MirrorEngine {
         {
             // If it previously existed in mirror (e.g., before a rule change), prune it.
             let removed = self.remove_path(rel)?;
-            return Ok(removed.into_iter().map(|p| (p, ChangeKind::Deleted)).collect());
+            return Ok(removed
+                .into_iter()
+                .map(|p| (p, ChangeKind::Deleted))
+                .collect());
         }
         if ft.is_dir() {
             self.ensure_mirror_dir(&dst)?;
@@ -118,7 +124,10 @@ impl MirrorEngine {
                     "skipping file exceeding max_file_size_bytes"
                 );
                 let removed = self.remove_path(rel)?;
-                return Ok(removed.into_iter().map(|p| (p, ChangeKind::Deleted)).collect());
+                return Ok(removed
+                    .into_iter()
+                    .map(|p| (p, ChangeKind::Deleted))
+                    .collect());
             }
 
             match fs::symlink_metadata(&dst) {
@@ -483,7 +492,10 @@ mod tests {
         assert_ne!(new_src_ino, dst_ino);
 
         let changes = engine.sync_path(Path::new("a.txt")).unwrap();
-        assert_eq!(changes, vec![(PathBuf::from("a.txt"), ChangeKind::Modified)]);
+        assert_eq!(
+            changes,
+            vec![(PathBuf::from("a.txt"), ChangeKind::Modified)]
+        );
         assert_eq!(fs::metadata(dst.join("a.txt")).unwrap().ino(), new_src_ino);
         assert_eq!(fs::read_to_string(dst.join("a.txt")).unwrap(), "updated");
     }
