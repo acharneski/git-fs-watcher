@@ -3,8 +3,8 @@
   "slug": "01-install-and-sync",
   "title": "Episode 1 — Install, One-Shot Sync & Hardlink Mirror",
   "projectName": "git-fs-watcher",
-  "generatedAt": "2026-12-19T19:21:48.465Z",
-  "clockOriginEpochMs": 1797708062064,
+  "generatedAt": "2026-12-25T04:59:33.164Z",
+  "clockOriginEpochMs": 1798174724204,
   "viewport": {
     "width": 1440,
     "height": 1000
@@ -13,26 +13,26 @@
     "videoRelPath": "video.mp4",
     "srtRelPath": "video.srt",
     "vttRelPath": "video.vtt",
-    "durationMs": 40680,
-    "rawVideoDurationMs": 40160
+    "durationMs": 41600,
+    "rawVideoDurationMs": 41080
   },
   "segments": {
     "introSplash": {
-      "startMs": 117,
-      "endMs": 2647,
-      "durationMs": 2530,
+      "startMs": 127,
+      "endMs": 2674,
+      "durationMs": 2547,
       "label": "Install & One-Shot Hardlink Sync"
     },
     "gameplay": {
-      "startMs": 2647,
-      "endMs": 36269,
-      "durationMs": 33622,
+      "startMs": 2674,
+      "endMs": 37021,
+      "durationMs": 34347,
       "label": "gameplay"
     },
     "outroSplash": {
-      "startMs": 36269,
-      "endMs": 40148,
-      "durationMs": 3879,
+      "startMs": 37021,
+      "endMs": 40919,
+      "durationMs": 3898,
       "label": "Explore git-fs-watcher · Hardlink Git Mirror"
     },
     "sections": [
@@ -40,8 +40,8 @@
         "title": "Episode 1: Verify installation, run one-shot sync, and verify hardlinks",
         "status": "passed",
         "startMs": 0,
-        "endMs": 40403,
-        "durationMs": 40496
+        "endMs": 41173,
+        "durationMs": 41268
       }
     ]
   },
@@ -49,33 +49,37 @@
     {
       "kind": "splash_intro",
       "label": "Install & One-Shot Hardlink Sync",
-      "startMs": 117,
-      "endMs": 2647,
+      "startMs": 127,
+      "endMs": 2674,
       "box": {
-        "x": 167.2,
-        "y": 310.8,
-        "width": 1105.6,
-        "height": 409.4,
-        "normX": 0.1161,
-        "normY": 0.3108,
-        "normWidth": 0.7678,
-        "normHeight": 0.4094
+        "x": 168.4,
+        "y": 313.7,
+        "width": 1103.2,
+        "height": 408.5,
+        "normX": 0.1169,
+        "normY": 0.3137,
+        "normWidth": 0.7661,
+        "normHeight": 0.4085
       },
       "data": {
         "badge": "Episode 1",
         "title": "Install & One-Shot Hardlink Sync",
         "subtitle": "Verify git-fs-watcher and git-watch, sync a directory into a Git mirror, and confirm shared inodes.",
-        "commands": ["git-fs-watcher --version", "git-fs-watcher sync", "git-fs-watcher status"],
+        "commands": [
+          "git-fs-watcher --version",
+          "git-fs-watcher sync",
+          "git-fs-watcher status"
+        ],
         "theme": "system"
       },
       "id": 1,
-      "durationMs": 2530
+      "durationMs": 2547
     },
     {
       "kind": "narration",
       "label": "cue-1",
-      "startMs": 3117,
-      "endMs": 13677,
+      "startMs": 3733,
+      "endMs": 14293,
       "durationMs": 10560,
       "data": {
         "cueIndex": 1,
@@ -88,8 +92,8 @@
     {
       "kind": "narration",
       "label": "cue-2",
-      "startMs": 14133,
-      "endMs": 20693,
+      "startMs": 14751,
+      "endMs": 21311,
       "durationMs": 6560,
       "data": {
         "cueIndex": 2,
@@ -102,8 +106,8 @@
     {
       "kind": "screenshot",
       "label": "watcher-versions",
-      "startMs": 21160,
-      "endMs": 21593,
+      "startMs": 21776,
+      "endMs": 22245,
       "data": {
         "slug": "watcher-versions",
         "narrative": "Installed git-fs-watcher and git-watch versions.",
@@ -111,13 +115,13 @@
         "index": 1
       },
       "id": 4,
-      "durationMs": 433
+      "durationMs": 469
     },
     {
       "kind": "narration",
       "label": "cue-3",
-      "startMs": 21593,
-      "endMs": 27033,
+      "startMs": 22245,
+      "endMs": 27685,
       "durationMs": 5440,
       "data": {
         "cueIndex": 3,
@@ -130,16 +134,16 @@
     {
       "kind": "marker",
       "label": "sync-complete",
-      "startMs": 27496,
-      "endMs": 27496,
+      "startMs": 28140,
+      "endMs": 28140,
       "id": 6,
       "durationMs": 0
     },
     {
       "kind": "screenshot",
       "label": "one-shot-sync",
-      "startMs": 27501,
-      "endMs": 27911,
+      "startMs": 28145,
+      "endMs": 28620,
       "data": {
         "slug": "one-shot-sync",
         "narrative": "One-shot sync creates and commits the Git mirror.",
@@ -147,13 +151,13 @@
         "index": 2
       },
       "id": 7,
-      "durationMs": 410
+      "durationMs": 475
     },
     {
       "kind": "narration",
       "label": "cue-4",
-      "startMs": 27911,
-      "endMs": 35351,
+      "startMs": 28620,
+      "endMs": 36060,
       "durationMs": 7440,
       "data": {
         "cueIndex": 4,
@@ -166,8 +170,8 @@
     {
       "kind": "screenshot",
       "label": "status-and-inodes",
-      "startMs": 35837,
-      "endMs": 36261,
+      "startMs": 36517,
+      "endMs": 37013,
       "data": {
         "slug": "status-and-inodes",
         "narrative": "Mirror status and matching inode numbers confirming zero-copy hardlinks.",
@@ -175,13 +179,13 @@
         "index": 3
       },
       "id": 9,
-      "durationMs": 424
+      "durationMs": 496
     },
     {
       "kind": "splash_outro",
       "label": "Explore git-fs-watcher · Hardlink Git Mirror",
-      "startMs": 36269,
-      "endMs": 40148,
+      "startMs": 37021,
+      "endMs": 40919,
       "box": {
         "x": 168.4,
         "y": 225.7,
@@ -209,7 +213,7 @@
         }
       },
       "id": 10,
-      "durationMs": 3879
+      "durationMs": 3898
     }
   ]
 }

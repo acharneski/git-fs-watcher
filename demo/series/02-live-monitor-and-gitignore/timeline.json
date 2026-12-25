@@ -3,8 +3,8 @@
   "slug": "02-live-monitor-and-gitignore",
   "title": "Episode 2 — Live inotify Monitor & .gitignore Hygiene",
   "projectName": "git-fs-watcher",
-  "generatedAt": "2026-12-19T19:22:31.608Z",
-  "clockOriginEpochMs": 1797708115035,
+  "generatedAt": "2026-12-25T05:00:10.346Z",
+  "clockOriginEpochMs": 1798174773258,
   "viewport": {
     "width": 1440,
     "height": 1000
@@ -13,26 +13,26 @@
     "videoRelPath": "video.mp4",
     "srtRelPath": "video.srt",
     "vttRelPath": "video.vtt",
-    "durationMs": 33320,
-    "rawVideoDurationMs": 32800
+    "durationMs": 33560,
+    "rawVideoDurationMs": 33040
   },
   "segments": {
     "introSplash": {
-      "startMs": 112,
-      "endMs": 2580,
-      "durationMs": 2468,
+      "startMs": 109,
+      "endMs": 2581,
+      "durationMs": 2472,
       "label": "Live Monitor & .gitignore Hygiene"
     },
     "gameplay": {
-      "startMs": 2580,
-      "endMs": 28870,
-      "durationMs": 26290,
+      "startMs": 2581,
+      "endMs": 28944,
+      "durationMs": 26363,
       "label": "gameplay"
     },
     "outroSplash": {
-      "startMs": 28870,
-      "endMs": 32738,
-      "durationMs": 3868,
+      "startMs": 28944,
+      "endMs": 32826,
+      "durationMs": 3882,
       "label": "Explore git-fs-watcher · Hardlink Git Mirror"
     },
     "sections": [
@@ -40,8 +40,8 @@
         "title": "Episode 2: Live filesystem monitoring, batched commits, and gitignore filtering",
         "status": "passed",
         "startMs": 0,
-        "endMs": 32997,
-        "durationMs": 33054
+        "endMs": 33080,
+        "durationMs": 33139
       }
     ]
   },
@@ -49,33 +49,37 @@
     {
       "kind": "splash_intro",
       "label": "Live Monitor & .gitignore Hygiene",
-      "startMs": 112,
-      "endMs": 2580,
+      "startMs": 109,
+      "endMs": 2581,
       "box": {
-        "x": 167.2,
-        "y": 310.8,
-        "width": 1105.6,
-        "height": 409.4,
-        "normX": 0.1161,
-        "normY": 0.3108,
-        "normWidth": 0.7678,
-        "normHeight": 0.4094
+        "x": 168.4,
+        "y": 313.7,
+        "width": 1103.2,
+        "height": 408.5,
+        "normX": 0.1169,
+        "normY": 0.3137,
+        "normWidth": 0.7661,
+        "normHeight": 0.4085
       },
       "data": {
         "badge": "Episode 2",
         "title": "Live Monitor & .gitignore Hygiene",
         "subtitle": "Watch edits in real time via Linux inotify, batch commits, and automatically skip ignored files.",
-        "commands": ["git-fs-watcher monitor", "edit + .gitignore", "git -C mirror log"],
+        "commands": [
+          "git-fs-watcher monitor",
+          "edit + .gitignore",
+          "git -C mirror log"
+        ],
         "theme": "system"
       },
       "id": 1,
-      "durationMs": 2468
+      "durationMs": 2472
     },
     {
       "kind": "narration",
       "label": "cue-1",
-      "startMs": 3011,
-      "endMs": 10531,
+      "startMs": 3021,
+      "endMs": 10541,
       "durationMs": 7520,
       "data": {
         "cueIndex": 1,
@@ -88,8 +92,8 @@
     {
       "kind": "screenshot",
       "label": "monitor-started",
-      "startMs": 12486,
-      "endMs": 12896,
+      "startMs": 12571,
+      "endMs": 12982,
       "data": {
         "slug": "monitor-started",
         "narrative": "Background inotify monitor running.",
@@ -97,13 +101,13 @@
         "index": 1
       },
       "id": 3,
-      "durationMs": 410
+      "durationMs": 411
     },
     {
       "kind": "narration",
       "label": "cue-2",
-      "startMs": 12896,
-      "endMs": 20416,
+      "startMs": 12982,
+      "endMs": 20502,
       "durationMs": 7520,
       "data": {
         "cueIndex": 2,
@@ -116,16 +120,16 @@
     {
       "kind": "marker",
       "label": "edits-mirrored",
-      "startMs": 20869,
-      "endMs": 20869,
+      "startMs": 20957,
+      "endMs": 20957,
       "id": 5,
       "durationMs": 0
     },
     {
       "kind": "screenshot",
       "label": "gitignore-filtering",
-      "startMs": 20872,
-      "endMs": 21318,
+      "startMs": 20962,
+      "endMs": 21400,
       "data": {
         "slug": "gitignore-filtering",
         "narrative": "Tracked edit mirrored while debug.tmp is excluded by .gitignore.",
@@ -133,13 +137,13 @@
         "index": 2
       },
       "id": 6,
-      "durationMs": 446
+      "durationMs": 438
     },
     {
       "kind": "narration",
       "label": "cue-3",
-      "startMs": 21318,
-      "endMs": 27958,
+      "startMs": 21400,
+      "endMs": 28040,
       "durationMs": 6640,
       "data": {
         "cueIndex": 3,
@@ -152,8 +156,8 @@
     {
       "kind": "screenshot",
       "label": "mirror-history",
-      "startMs": 28414,
-      "endMs": 28867,
+      "startMs": 28498,
+      "endMs": 28940,
       "data": {
         "slug": "mirror-history",
         "narrative": "Auto-committed snapshot history in the independent mirror repository.",
@@ -161,13 +165,13 @@
         "index": 3
       },
       "id": 8,
-      "durationMs": 453
+      "durationMs": 442
     },
     {
       "kind": "splash_outro",
       "label": "Explore git-fs-watcher · Hardlink Git Mirror",
-      "startMs": 28870,
-      "endMs": 32738,
+      "startMs": 28944,
+      "endMs": 32826,
       "box": {
         "x": 168.4,
         "y": 225.7,
@@ -195,7 +199,7 @@
         }
       },
       "id": 9,
-      "durationMs": 3868
+      "durationMs": 3882
     }
   ]
 }

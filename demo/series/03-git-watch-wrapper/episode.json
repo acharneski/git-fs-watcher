@@ -3,7 +3,7 @@
   "slug": "03-git-watch-wrapper",
   "title": "Episode 3 — git watch Convenience Wrapper",
   "projectName": "git-fs-watcher",
-  "generatedAt": "2026-12-19T19:23:18.222Z",
+  "generatedAt": "2026-12-25T05:00:50.622Z",
   "theme": "dark",
   "stats": {
     "sectionsTotal": 1,
@@ -18,7 +18,7 @@
     "ttsProvider": "elevenlabs",
     "ttsVoice": "eVbXsk380msCd98VvvmQ",
     "ttsModel": "eleven_v4",
-    "durationSec": 35.92,
+    "durationSec": 36.04,
     "cueCount": 3
   },
   "timelineRelPath": "timeline.json",
@@ -58,7 +58,7 @@
           "alt": "Watcher stopped cleanly and auto-snapshot branch history verified."
         }
       ],
-      "durationMs": 35693
+      "durationMs": 35822
     }
   ]
 }

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "projectName": "git-fs-watcher",
-  "generatedAt": "2026-12-19T19:23:18.410Z",
+  "generatedAt": "2026-12-25T05:00:50.831Z",
   "episodes": [
     {
       "slug": "01-install-and-sync",
       "title": "Episode 1 — Install, One-Shot Sync & Hardlink Mirror",
-      "duration": "40.7s",
-      "durationSec": 40.68,
+      "duration": "41.6s",
+      "durationSec": 41.6,
       "provider": "elevenlabs",
       "cueCount": 4,
       "hasVideo": true,
@@ -20,8 +20,8 @@
     {
       "slug": "02-live-monitor-and-gitignore",
       "title": "Episode 2 — Live inotify Monitor & .gitignore Hygiene",
-      "duration": "33.3s",
-      "durationSec": 33.32,
+      "duration": "33.6s",
+      "durationSec": 33.56,
       "provider": "elevenlabs",
       "cueCount": 3,
       "hasVideo": true,
@@ -34,8 +34,8 @@
     {
       "slug": "03-git-watch-wrapper",
       "title": "Episode 3 — git watch Convenience Wrapper",
-      "duration": "35.9s",
-      "durationSec": 35.92,
+      "duration": "36.0s",
+      "durationSec": 36.04,
       "provider": "elevenlabs",
       "cueCount": 3,
       "hasVideo": true,

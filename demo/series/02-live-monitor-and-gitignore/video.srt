@@ -1,12 +1,12 @@
 1
-00:00:03,011 --> 00:00:10,531
+00:00:03,021 --> 00:00:10,541
 Start git-fs-watcher monitor with a short debounce timer so rapid edits coalesce into clean automatic commits.
 
 2
-00:00:12,896 --> 00:00:20,416
+00:00:12,982 --> 00:00:20,502
 Edit a tracked source file and write a temporary artifact covered by .gitignore. Only the tracked change is mirrored.
 
 3
-00:00:21,318 --> 00:00:27,958
+00:00:21,400 --> 00:00:28,040
 Stop the watcher cleanly with SIGTERM to flush pending changes, then inspect the mirror commit history.
 

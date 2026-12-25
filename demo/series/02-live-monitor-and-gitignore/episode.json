@@ -3,7 +3,7 @@
   "slug": "02-live-monitor-and-gitignore",
   "title": "Episode 2 — Live inotify Monitor & .gitignore Hygiene",
   "projectName": "git-fs-watcher",
-  "generatedAt": "2026-12-19T19:22:31.609Z",
+  "generatedAt": "2026-12-25T05:00:10.348Z",
   "theme": "dark",
   "stats": {
     "sectionsTotal": 1,
@@ -18,7 +18,7 @@
     "ttsProvider": "elevenlabs",
     "ttsVoice": "eVbXsk380msCd98VvvmQ",
     "ttsModel": "eleven_v4",
-    "durationSec": 33.32,
+    "durationSec": 33.56,
     "cueCount": 3
   },
   "timelineRelPath": "timeline.json",
@@ -58,7 +58,7 @@
           "alt": "Auto-committed snapshot history in the independent mirror repository."
         }
       ],
-      "durationMs": 33054
+      "durationMs": 33139
     }
   ]
 }
